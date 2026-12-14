@@ -61,7 +61,7 @@ Every company is fictional. Each one sells something ordinary, and each slogan h
 |---|---|---|---|
 | **Annei Electric** 安寧電機 ("peace and quiet") | home speakers | あなたの家は、あなたを聞いています。 | Your home is listening to you. |
 | **Hikari Dairy** ヒカリ乳業 ("light") | milk, vending drinks | 正しい朝。 | A correct morning. |
-| **Wako Telecom** 和光通信 | phones | すべての通話は、安全です。通話はすべて記録・保護されます | Every call is safe. All calls are recorded and protected. |
+| **Wako Telecom** 和光通信 | phones | すべての通話を、聞いています。あなたの安全のため、言葉はすべて保存されます | Every call is heard. For your safety, every word is kept. |
 | **Gaisen** 凱旋 ("triumphal return") | shochu | 勝利の味 | The taste of victory. |
 | **Tonari** 隣組アプリ (after the wartime neighbourhood associations) | a reporting app | となりの人を、見守ろう。 | Keep an eye on your neighbour. |
 | **Kōfuku Pharma** 幸福製薬 ("happiness") | sleep tablets, calming tonic | 穏やかな眠りは、市民の務め。 | Peaceful sleep is a citizen's duty. |
@@ -87,14 +87,14 @@ Made with MPFB from the MakeHuman assets (`art/scripts/make_cast.py`), all on th
 | Student, 19 | walks staring at his phone |
 | Oden vendor, 66 | stirs the pot at the yatai, and looks up at his customer now and then |
 | Fruit seller, 52 | minds the melon crates, on the phone |
-| Customer, 38 | eats at the stall and nods back to the vendor |
+| Customer, 38 | too tired to eat much; his arms rest on the counter, and his head dips now and then |
 | Sleeper, 50 | drunk, asleep on the bench |
 
-The passers-by cross one at a time, never together. The only two things on the street in step with each other are the cats.
+The passers-by cross one at a time, never together.
 
 ## The cats
 
-Two cats live at the corner by the oden stall, on the crates the vendor leaves them: a hairless one on the ground by its dish, and a black one on top of the milk crate, grooming. They move on the same breath, the only two things on the street that keep time together. The vendor feeds them; the Bureau has not noticed, or pretends not to.
+Two cats live by the oden stall. The black one sits on top of the milk crate the vendor leaves it, grooming. The hairless one has taken the rusty air-conditioner box ten metres down the left wall, above the soba sign, where it licks its paw and watches the street. The vendor feeds them both; the Bureau has not noticed, or pretends not to.
 
 ## The patrols
 

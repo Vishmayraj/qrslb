@@ -1,15 +1,16 @@
-"""The two cats at their corner by the stall, on loops of the same length so they move in step:
-the only two things in the street that do. Rendered as a transparent loop over the finished street.
-blender -b --factory-startup art/street.blend --python render_cats.py -- <out_dir> [test]"""
+"""The street's two cats, each its own transparent loop over the finished street, at the full 24 fps:
+the black cat on the crate by the stall, the Sphynx up on an air-conditioner box on the left wall, licking its paw.
+blender -b --factory-startup art/street.blend --python render_cats.py -- <black|sphynx> <out_dir> [test]"""
 import bpy, os, sys, math, json
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 args = sys.argv[sys.argv.index('--') + 1:]
-OUT = args[0]; TEST = len(args) > 1 and args[1] == 'test'
+WHO, OUT = args[0], args[1]; TEST = len(args) > 2 and args[2] == 'test'
 os.makedirs(OUT, exist_ok=True)
 INC = r"C:/Projects/QRSLB/art/incoming"
 CATS = (-1.1, 6.6)
+AC = 'exterior_aircon_unit_rusted.003'                  # 10 m down the left wall, in clear view
 sc = bpy.context.scene; cam = sc.camera
 
 # the street becomes a mask; the road catches their shadows
@@ -26,6 +27,9 @@ for o in sc.objects:
         area = (max(p.x for p in bb) - min(p.x for p in bb)) * (max(p.y for p in bb) - min(p.y for p in bb))
         if max(p.z for p in bb) < 0.06 and area > best: best, road = area, o
 if road: road.is_holdout = False; road.is_shadow_catcher = True
+ac = sc.objects.get(AC)
+if WHO == 'sphynx' and ac:                              # she sits on it, so it catches her shadow
+    ac.is_holdout = False; ac.is_shadow_catcher = True
 
 
 def import_cat(folder, action_name, length, loc, heading):
@@ -67,14 +71,19 @@ def import_cat(folder, action_name, length, loc, heading):
     print("CAT", folder, act.name, [round(v, 2) for v in (hi - lo)], "scale", round(k, 4))
     return c, int(act.frame_range[1])
 
-# the Sphynx sits on the ground; the black cat on the crate beside it, both facing the street
-c1, n1 = import_cat('sphynx_cat__rigged__animated_10_anims', 'Cat_Idle', 0.46, (CATS[0] + 0.4, CATS[1] - 0.05, 0.0), math.radians(-60))
-c2, n2 = import_cat('an_animated_cat', 'Take', 0.42, (CATS[0] - 0.5, CATS[1] + 0.3, 0.5), math.radians(-40))
-loop = min(n1, n2)
-print("LOOP", n1, n2)
+if WHO == 'sphynx':
+    bb = [ac.matrix_world @ Vector(c) for c in ac.bound_box]
+    top = Vector((max(v.x for v in bb) - 0.12, sum(v.y for v in bb) / 8 + 0.05, max(v.z for v in bb)))   # front edge, clear of the sign
+    coll, loop = import_cat('sphynx_cat__rigged__animated_10_anims', 'Cat_Lick_Paw', 0.42, tuple(top), math.radians(150))
+    box = [(top.x + dx, top.y + dy, top.z + z) for dx in (-0.4, 0.4) for dy in (-0.5, 0.5) for z in (-0.05, 0.6)]
+    depth = (top - cam.matrix_world.translation).length
+else:
+    coll, loop = import_cat('an_animated_cat', 'Take', 0.42, (CATS[0] - 0.5, CATS[1] + 0.3, 0.5), math.radians(-40))
+    box = [(CATS[0] - 0.5 + dx, CATS[1] + 0.3 + dy, z) for dx in (-0.5, 0.5) for dy in (-0.5, 0.5) for z in (0.3, 1.1)]
+    depth = None
+print("LOOP", WHO, loop)
 
-# frame the corner
-pts = [world_to_camera_view(sc, cam, Vector((CATS[0] + dx, CATS[1] + dy, z))) for dx in (-0.9, 0.6) for dy in (-0.6, 0.7) for z in (0, 0.95)]
+pts = [world_to_camera_view(sc, cam, Vector(p)) for p in box]
 u0 = max(0, min(p.x for p in pts)); u1 = min(1, max(p.x for p in pts))
 v0 = max(0, min(p.y for p in pts)); v1 = min(1, max(p.y for p in pts))
 r = sc.render
@@ -92,11 +101,13 @@ try:
     sc.cycles.device = 'GPU'
 except Exception as e:
     print('GPU', e)
-todo = list(range(0, loop, 2))
+todo = list(range(0, loop))
 if TEST: todo = todo[::len(todo) // 4][:4]
 for i, f in enumerate(todo):
     sc.frame_set(f)
-    r.filepath = f"{OUT}/cats_{i:04d}.png"
+    r.filepath = f"{OUT}/{WHO}_{i:04d}.png"
     bpy.ops.render.render(write_still=True)
-json.dump(dict(rect=[u0 * 100, (1 - v1) * 100, (u1 - u0) * 100, (v1 - v0) * 100], fps=12, frames=len(todo)), open(f"{OUT}/cats.json", 'w'))
-print("CATS DONE", len(todo))
+meta = dict(rect=[u0 * 100, (1 - v1) * 100, (u1 - u0) * 100, (v1 - v0) * 100], fps=24, frames=len(todo))
+if depth: meta['depth'] = [round(depth, 2)] * len(todo)
+json.dump(meta, open(f"{OUT}/{WHO}.json", 'w'))
+print("CATS DONE", WHO, len(todo))

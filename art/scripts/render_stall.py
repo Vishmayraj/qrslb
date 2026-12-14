@@ -12,7 +12,7 @@ args = sys.argv[sys.argv.index('--') + 1:]
 OUT = args[0]; TEST = len(args) > 1 and args[1] == 'test'
 os.makedirs(OUT, exist_ok=True)
 sc = bpy.context.scene; cam = sc.camera
-LOOP = 96                                                # 4 s at 24 fps; rendered at 12
+LOOP = 192                                               # 8 s at 24 fps, every frame
 
 # the signs in the state the steady plate shows them (dimmed flicker groups)
 for m in bpy.data.materials:
@@ -57,10 +57,10 @@ if v:
                         ('Head', (0.1, -0.35, 1) if look_up else (0.45, 0.05 * math.sin(a), 1))])
 if c:
     c.animation_data_create(); stills(c)
-    # eating: chopsticks up to the mouth twice; at 52–68 he nods to the vendor
-    for f, up, nod in [(0, 0, 0), (12, 1, 0), (22, 1, 0), (32, 0, 0), (44, 0, 0), (52, 0, 1), (60, 0, 0), (68, 0, 1), (76, 1, 0), (86, 0, 0), (96, 0, 0)]:
-        key_pose(c, f, [('RightForeArm', (0.3, 0.75, 0.55) if up else (1, 0.2, 0.25)),
-                        ('Head', (0.75, 0, 1) if nod else ((0.2, 0, 1) if up else (0.45, 0, 1)))])
+    # a tired man at the counter: arms stay where they rest (no reaching through it), his head dips once, slowly,
+    # and comes back up when the vendor looks at him
+    for f, h in [(0, (0.45, 0, 1)), (60, (0.45, 0, 1)), (96, (0.85, 0.05, 1)), (124, (0.85, 0.05, 1)), (150, (0.4, -0.08, 1)), (192, (0.45, 0, 1))]:
+        key_pose(c, f, [('Head', h)])
 
 # the patch: the box the two of them could ever cover, plus a margin to feather into the plate
 pts = []
@@ -77,7 +77,7 @@ r.resolution_x, r.resolution_y, r.resolution_percentage = 2880, 1800, 100
 r.use_border = True; r.use_crop_to_border = True
 r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = u0, u1, v0, v1
 r.film_transparent = False; r.use_persistent_data = True
-sc.cycles.samples = 24 if TEST else 160; sc.cycles.use_denoising = True
+sc.cycles.samples = 24 if TEST else 96; sc.cycles.use_denoising = True
 img = r.image_settings
 if hasattr(img, 'media_type'): img.media_type = 'IMAGE'
 img.file_format = 'PNG'; img.color_mode = 'RGB'; img.color_depth = '8'
@@ -87,12 +87,12 @@ try:
     sc.cycles.device = 'GPU'
 except Exception as e:
     print('GPU', e)
-todo = list(range(0, LOOP, 2))
+todo = list(range(0, LOOP))
 if TEST: todo = todo[::len(todo) // 4][:4]
 for i, f in enumerate(todo):
     sc.frame_set(f)
     r.filepath = f"{OUT}/stall_{i:04d}.png"
     bpy.ops.render.render(write_still=True)
-json.dump(dict(rect=[u0 * 100, (1 - v1) * 100, (u1 - u0) * 100, (v1 - v0) * 100], fps=12, frames=len(todo), feather=14),
+json.dump(dict(rect=[u0 * 100, (1 - v1) * 100, (u1 - u0) * 100, (v1 - v0) * 100], fps=24, frames=len(todo), feather=14),
           open(f"{OUT}/stall.json", 'w'))
 print("STALL DONE", len(todo), [round(x, 3) for x in (u0, u1, v0, v1)])

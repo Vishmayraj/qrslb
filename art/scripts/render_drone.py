@@ -9,7 +9,7 @@ args = sys.argv[sys.argv.index('--') + 1:]
 OUT = args[0]; TEST = len(args) > 1 and args[1] == 'test'
 os.makedirs(OUT, exist_ok=True)
 sc = bpy.context.scene; cam = sc.camera
-FPS = 12
+FPS = 24
 Y0, Y1, Z0, Z1 = 64.0, 5.0, 17.0, 11.5                 # down the street toward you, eye on you, then over your head
 SPEED = 3.6                                             # m/s
 frames = int((Y0 - Y1) / SPEED * FPS)

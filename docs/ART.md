@@ -8,7 +8,7 @@ The desktop page's street is one rendered picture plus three flicker layers and 
 |---|---|
 | `frontend/static/street.webp` | The street with the flickering signs dimmed (2880×1800). |
 | `frontend/static/street_en.webp` | The same street with every sign, ad, screen and notice in English: what the magnifying glass shows. |
-| `frontend/static/life/*.webp`, `life.json` | The street's life: each passer-by as a transparent animated WebP, the cats' loop, and where each sits on the plate. |
+| `frontend/static/life/*.webm`, `*.webp`, `life.json` | The street's life: the passers-by, the patrol drone's fly-past, and the loops (the stall, the two cats, the hovering drone), and where each sits on the plate. Each is a VP9 WebM with alpha at 24 fps, plus a 12 fps animated WebP for Safari, which can't play transparent VP9. |
 | `frontend/static/glow_1.webp` … `glow_3.webp` | Each flicker group's own light, including its reflection on the wet road. The page adds them on top with `mix-blend-mode: plus-lighter` and blinks each at its own rhythm. |
 | `frontend/static/board_quad.json` (written by `build_street.py`, copied by `make_layers.py`) | The four screen corners of the poster's light box, in % of the frame. The page projects the poster onto them with a `matrix3d`. |
 | `frontend/static/labels.json` (same) | Where each Japanese sign and the magnifying glass are on screen, with English for each sign. |
@@ -30,8 +30,12 @@ You need Blender 5.3 (Cycles, GPU) and Python 3.11 with Pillow.
 6. The people and cats (also over `art/street.blend`; Blender is run at most two at a time):
    - `make_cast.py` builds `art/cast.blend` with MPFB (run Blender without `--factory-startup` so the MPFB extension loads).
    - `render_walkers.py -- <who> art/renders/life` renders one passer-by; `<who>` is salaryman, office_worker, courier, grandmother or student.
-   - `render_cats.py -- art/renders/life` renders the two cats' shared loop.
-   - `py -3.11 -I art/scripts/pack_life.py art/renders/life frontend/static/life` packs them for the page.
+   - `render_cats.py -- <black|sphynx> art/renders/life` renders one cat's loop: the black cat on its crate by the stall, the Sphynx licking its paw on the air-conditioner box 10 m down the left wall.
+   - `render_hover.py -- art/renders/life` renders the patrol drone that hangs over the street (hidden in the plate, whose searchlight stays); `render_drone.py -- art/renders/life` renders the one that flies down the street now and then.
+   - `render_stall.py -- art/renders/life` renders the oden stall's loop as an opaque patch.
+   - `py -3.11 -I art/scripts/pack_life.py art/renders/life frontend/static/life [name ...]` packs them for the page (all, or only the names given). It writes the WebP itself and has Blender's own FFmpeg encode the WebM (`encode_webm.py`), so nothing else needs installing.
+
+The page crops the plate to fill the window, anchored 60% down (`object-position` and `fitPoster()` agree on it). On a 16:9 window about 7% of the top and 5% of the bottom are cut, so keep anything that matters between about 10% and 92% of the frame's height.
 
 Never ship a `test` render: it is half size, and stretching it is what makes the street look blurry.
 
@@ -49,7 +53,7 @@ Never ship a `test` render: it is half size, and stretching it is what makes the
 ## Other scripts
 
 - `actors.py`: retargets the Mixamo clips onto a skeleton by bone direction. `people.py` poses the market people by hand (`aim()` points a bone in the body's own forward/left/up frame) and is called from `build_street.py`.
-- `render_walkers.py`, `render_cats.py`: turn everything already in the street into a holdout and the road into a shadow catcher, so the moving layers are hidden by the stall, the board and the poster exactly as they would be.
+- `render_walkers.py`, `render_cats.py`: turn everything already in the street into a holdout and the road into a shadow catcher, so the moving layers are hidden by the stall, the board and the poster exactly as they would be. Walkers also carry a soft contact shadow under the feet, since the street's neon is too diffuse to cast a clear one.
 - `render_en.py`: swaps every regime picture for its twin in `art/regime_en` and rewrites every 3D sign from the `EN` table, fitted to the space the Japanese took; vertical signs run sideways.
 - `look_models.py`: renders downloaded models in a plain light, to judge them.
 - `inspect_rigs.py`, `inspect_facade.py`: print what is inside a model or the facade kit.

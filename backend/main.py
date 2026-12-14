@@ -105,6 +105,7 @@ CSP = "; ".join([
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
     "connect-src 'self' https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev",
     "frame-ancestors 'none'",
     "base-uri 'none'",

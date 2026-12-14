@@ -35,17 +35,17 @@ d.rectangle([0, 2140, 900, 2400], fill=(200, 30, 40))
 d.text((90, 2190), "ヒカリ乳業", font=f(DELA, 130), fill=(255, 255, 255))
 im.save(f"{out}/ad_hikari.png")
 
-# 3. WAKO TELECOM: "Every call is safe." (wide billboard)
+# 3. WAKO TELECOM: "Every call is heard." (wide billboard)
 im = Image.new('RGB', (2400, 1200), (8, 120, 110)); d = ImageDraw.Draw(im)
 d.rounded_rectangle([160, 200, 640, 1000], 70, fill=(240, 250, 248))
 d.rounded_rectangle([200, 280, 600, 860], 20, fill=(8, 60, 56))
 d.ellipse([370, 900, 430, 960], fill=(8, 120, 110))
 for i, r in enumerate((90, 150, 210)):
     d.arc([400 - r, 560 - r, 400 + r, 560 + r], -50, 50, fill=(120, 255, 220), width=18)
-d.text((800, 300), "すべての通話は、", font=f(DELA, 150), fill=(255, 255, 255))
-d.text((800, 500), "安全です。", font=f(DELA, 200), fill=(255, 255, 255))
+d.text((800, 300), "すべての通話を、", font=f(DELA, 150), fill=(255, 255, 255))
+d.text((800, 500), "聞いています。", font=f(DELA, 200), fill=(255, 255, 255))
 d.text((810, 820), "和光通信  WAKO TELECOM", font=f(GOTH, 90), fill=(170, 255, 230))
-d.text((810, 960), "通話はすべて記録・保護されます", font=f(GOTH, 60), fill=(120, 210, 190))
+d.text((810, 960), "あなたの安全のため、言葉はすべて保存されます", font=f(GOTH, 60), fill=(120, 210, 190))
 im.save(f"{out}/ad_wako.png")
 
 # 4. GAISEN shochu: "The taste of victory."

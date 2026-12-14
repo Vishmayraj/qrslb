@@ -926,10 +926,13 @@ def build():
     # a skybridge for the Bureau's people, its curfew screen hung under it
     box('skybridge', (STREET_W + 3, 3.2, 3.4), (0, 26.6, 15.4), mat_pbr('skybridge', (0.06, 0.065, 0.075), 0.25, 0.6), world_c)
     plane('skybridge_glass', STREET_W + 2.8, 1.4, (0, 24.98, 15.8), FACE_CAM, mat_emit('skybridge_glass', (0.85, 0.92, 1), 2.5), world_c)
-    box('banner_frame', (6.2, 0.2, 1.2), (0, 25.6, 12.9), m_frame, world_c)
-    screen('banner', 'screen_curfew.png', 6.0, 1.08, (0, 25.48, 12.9), FACE_CAM, 4.5)
+    # the curfew banner on its own gantry, in front of the tall screen so both can be read
+    BY_, BZ_ = 19.6, 11.4
+    box('banner_frame', (6.2, 0.2, 1.2), (0, BY_ + 0.12, BZ_), m_frame, world_c)
+    screen('banner', 'screen_curfew.png', 6.0, 1.08, (0, BY_, BZ_), FACE_CAM, 4.5)
+    box('banner_gantry', (STREET_W, 0.12, 0.12), (0, BY_ + 0.12, BZ_ + 1.4), m_frame, world_c)
     for dx in (-2.4, 2.4):
-        box('banner_hanger', (0.05, 0.05, 0.9), (dx, 25.6, 13.75), m_frame, world_c)
+        box('banner_hanger', (0.05, 0.05, 0.8), (dx, BY_ + 0.12, BZ_ + 0.95), m_frame, world_c)
 
     # paper notices pasted on the left wall, near the camera
     for j, (ny, nz, tilt) in enumerate([(4.2, 1.55, 0.04), (4.95, 1.7, -0.05), (5.6, 1.5, 0.02)]):
@@ -951,13 +954,15 @@ def build():
     dx_, dy_, dz_ = -0.5, 15.0, 6.2
     m_drone = mat_pbr('drone', (0.02, 0.02, 0.025), 0.3, 0.7)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.32, location=(dx_, dy_, dz_))
-    body = bpy.context.active_object; body.scale = (1.3, 1.0, 0.45); body.data.materials.append(m_drone); link(body, world_c)
+    body = bpy.context.active_object; body.name = 'patrol_body'; body.scale = (1.3, 1.0, 0.45); body.data.materials.append(m_drone); link(body, world_c)
     for ax, ay in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
-        box('drone_arm', (0.55, 0.05, 0.04), (dx_ + ax * 0.32, dy_ + ay * 0.28, dz_ + 0.05), m_drone, world_c).rotation_euler = (0, 0, ax * ay * 0.7)
+        box('patrol_arm', (0.55, 0.05, 0.04), (dx_ + ax * 0.32, dy_ + ay * 0.28, dz_ + 0.05), m_drone, world_c).rotation_euler = (0, 0, ax * ay * 0.7)
         bpy.ops.mesh.primitive_cylinder_add(radius=0.2, depth=0.01, location=(dx_ + ax * 0.55, dy_ + ay * 0.48, dz_ + 0.12))
-        rotor = bpy.context.active_object; rotor.data.materials.append(mat_pbr('rotor', (0.05, 0.05, 0.05), 0.5)); link(rotor, world_c)
+        rotor = bpy.context.active_object; rotor.name = 'patrol_rotor'; rotor.data.materials.append(mat_pbr('rotor', (0.05, 0.05, 0.05), 0.5)); link(rotor, world_c)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.05, location=(dx_, dy_ - 0.38, dz_))
-    eye_ = bpy.context.active_object; eye_.data.materials.append(mat_emit('drone_eye', (1, 0.05, 0.03), 60)); link(eye_, world_c)
+    eye_ = bpy.context.active_object; eye_.name = 'patrol_eye'; eye_.data.materials.append(mat_emit('drone_eye', (1, 0.05, 0.03), 60)); link(eye_, world_c)
+    for o_ in bpy.data.objects:                  # the drone itself hovers on the page (render_hover.py); its searchlight stays in the plate
+        if o_.name.startswith('patrol_'): o_.hide_render = True
     bpy.ops.object.light_add(type='SPOT', location=(dx_, dy_, dz_ - 0.2))
     sl = bpy.context.active_object; sl.data.energy = 900; sl.data.color = (0.75, 0.85, 1.0)
     sl.data.spot_size = 0.42; sl.data.spot_blend = 0.4; sl.data.shadow_soft_size = 0.05
@@ -1072,10 +1077,11 @@ def build():
             box(f'{name}_rod', (0.025, 0.025, 0.35), (rx, cy, cz + h / 2 + 0.175), m_frame, world_c)
         billboard_lamps(cx, cy, cz, w, h, world_c, 12 * w)
     billboard('ad_annei', 'ad_annei.png', -HALF + 0.85, 16.0, 4.6, 1.0, 1.36, -1)
-    billboard('ad_hikari', 'ad_hikari.png', HALF - 0.7, 19.5, 7.6, 0.9, 2.4, 1)
-    billboard('ad_wako', 'ad_wako.png', -HALF + 1.75, 27.0, 9.4, 3.0, 1.5, -1, 1.8)
-    billboard('ad_kofuku', 'ad_kofuku.png', HALF - 0.8, 36.5, 5.4, 1.0, 1.36, 1)
-    billboard('ad_midori', 'ad_midori.png', -HALF + 1.5, 42.0, 8.2, 2.6, 1.3, -1, 1.8)
+    # the main ones hang where the camera can read them (left of the cat's board, clear of the tall screen)
+    billboard('ad_hikari', 'ad_hikari.png', -HALF + 0.7, 12.0, 7.6, 0.9, 2.4, -1)
+    billboard('ad_wako', 'ad_wako.png', -HALF + 1.75, 27.0, 5.8, 3.0, 1.5, -1, 1.8)
+    billboard('ad_kofuku', 'ad_kofuku.png', -HALF + 0.8, 24.0, 3.6, 1.0, 1.36, -1)
+    billboard('ad_midori', 'ad_midori.png', -HALF + 1.9, 42.0, 10.7, 3.4, 1.7, -1, 1.8)
 
     # ---- the city keeps going past what we can see, in three bands:
     # the corporate tier (5-14 m) repeats deeper down the street, each company twice at most, alternating sides;
@@ -1102,7 +1108,7 @@ def build():
         box3(f'{name}_edge', (w_ + 0.5, 0.36, 0.06), (x_, y_ + 0.25, z_ + h_ / 2 + 0.25), (0, 0, rz), m_gov_edge, world_c)
         EXTRA_LABELS.append((name, {'screen_quiet.png': 'tele_tall', 'screen_eye.png': 'tele_big', 'screen_curfew.png': 'banner'}[img]))
     billboard('ad_gaisen', 'ad_gaisen.png', HALF - 0.8, 30.5, 4.7, 1.0, 1.36, 1)
-    plane('ad_tonari', 0.45, 0.75, (-HALF + 0.03, BENCH_Y + 1.2, 1.5), (math.pi / 2, 0, math.pi / 2), img_mat('ad_tonari', ROOT + '/regime/ad_tonari.png'), world_c)
+    plane('ad_tonari', 0.45, 0.75, (-HALF + 0.28, BENCH_Y + 1.2, 1.5), (math.pi / 2, 0, math.pi / 2 - 0.9), img_mat('ad_tonari', ROOT + '/regime/ad_tonari.png'), world_c)
 
     # ---- 止まれ painted on the road, and a stop line
     m_paint = mat_pbr('road_paint', (0.78, 0.78, 0.74), 0.45)
@@ -1244,7 +1250,7 @@ REGIME = {
     'banner': ('市民番号を常に携帯せよ', 'Carry your citizen number at all times.\nCurfew 23:00 to 05:00. No more than three may gather.'),
     'ad_annei': ('あなたの家は、あなたを聞いています。', 'Your home is listening to you.\nAnnei Electric'),
     'ad_hikari': ('正しい朝。', 'A correct morning.\nHikari Dairy · milk'),
-    'ad_wako': ('すべての通話は、安全です。', 'Every call is safe.\nWako Telecom\nAll calls are recorded and protected.'),
+    'ad_wako': ('すべての通話を、聞いています。', 'Every call is heard.\nWako Telecom\nFor your safety, every word is kept.'),
     'ad_gaisen': ('勝利の味', 'The taste of victory.\nGaisen shochu'),
     'ad_tonari': ('となりの人を、見守ろう。', 'Keep an eye on your neighbour.\nTonari, the neighbourhood app · Report'),
     'notice_0': ('告示', 'NOTICE. Unauthorised postings will be torn down on sight, and whoever put them up reported.\nBeware of cat drawings.'),

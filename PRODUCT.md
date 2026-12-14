@@ -21,7 +21,7 @@ The link travels phone-to-desktop over a direct WebRTC DataChannel. The server o
 - Pages: `frontend/desktop/index.html` (QR, countdown, received-link view) and `frontend/phone/index.html` (paste and send, sent confirmation). Plain HTML/CSS/JS served by FastAPI; no build step.
 
 ## Capabilities and Constraints
-- Sends one http(s) link per session. Text and file transfer do not exist yet.
+- Sends one message per session: an http(s) link (opened on the desktop) or plain text up to 3000 characters (shown, with a Copy button). Files do not exist yet.
 - Desktop tries `window.open`; browsers often block it, so the "Open link" button is the dependable path.
 - Session TTL 10 minutes; one desktop and one phone per session.
 - TURN via Metered when `METERED_API_KEY` is set, otherwise STUN only.
@@ -32,7 +32,7 @@ The link travels phone-to-desktop over a direct WebRTC DataChannel. The server o
 - The cat is the centre of the poster and acts out the session; the QR is secondary but must scan first time.
 - The world: a future Tokyo under a surveillance state, in the spirit of 1984. The regime and its approved companies own every other light on the street; the poster is the one honest one. All regime and company content is fictional and in Japanese, translated by the hidden magnifying glass (WORLD.md).
 - No taglines beyond the headline "Whisper to the cat." and "The cat brought you something."
-- The privacy promise (peer-to-peer, the server never sees the link) lives on the About page, not on the poster. QRSLB is not marketed: the user uses it and shares it with people they introduce it to, so the poster carries no selling lines. (User's decision, Dec 2026.)
+- The privacy promise (peer-to-peer, the server never sees the link) lives on the About page (`frontend/about/index.html`), not on the poster. QRSLB is not marketed: the user uses it and shares it with people they introduce it to, so the poster carries no selling lines. (User's decision, Dec 2026.)
 - The session countdown stays on the desktop.
 
 ## Evidence on Hand

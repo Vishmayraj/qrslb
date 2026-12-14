@@ -1,11 +1,17 @@
-"""Pack rendered life layers into animated WebP for the page, and write frontend/static/life/life.json.
-py -3.11 -I pack_life.py <renders/life dir> <frontend/static/life dir>
+"""Pack rendered life layers for the page, and write frontend/static/life/life.json:
+each layer as a VP9 WebM with alpha at the full 24 fps (encoded by Blender's own FFmpeg, see encode_webm.py), and as an
+animated WebP at 12 fps for browsers that can't play transparent VP9 (Safari).
+py -3.11 -I pack_life.py <renders/life dir> <frontend/static/life dir> [name ...]
 Walkers get the street's haze back (they were rendered without the fog volume): further away, foggier."""
-import sys, os, json, glob, math
+import sys, os, json, glob, math, shutil, subprocess, tempfile
 import numpy as np
 from PIL import Image
 
 SRC, DST = sys.argv[1], sys.argv[2]
+ONLY = set(sys.argv[3:])
+BLENDER = r"C:/Program Files/Blender Foundation/Blender 5.3/blender.exe"
+TMP = tempfile.mkdtemp(prefix='qrslb_pack_')
+JOBS = []
 os.makedirs(DST, exist_ok=True)
 PLATE = os.path.join(os.path.dirname(os.path.dirname(SRC.rstrip('/\\'))), 'renders', 'plate_on.png')
 DENSITY = 0.016                                          # the haze volume's density, per metre
@@ -47,14 +53,29 @@ def pack(frames, meta, name, depths=None):
             a[..., :3] = a[..., :3] * t + fog * (1 - t)
             im = Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
         out.append(im)
+    if (box[2] - box[0]) % 2: box = (box[0], box[1], box[2] + 1, box[3])   # VP9 wants even sizes
+    if (box[3] - box[1]) % 2: box = (box[0], box[1], box[2], box[3] + 1)
+    out = [im if im.size == (box[2] - box[0], box[3] - box[1]) else im.crop((0, 0, box[2] - box[0], box[3] - box[1])) for im in out]
     x, y, rw, rh = meta['rect']                          # % of the plate; narrow to the box
     rect = [x + box[0] / W * rw, y + box[1] / H * rh, (box[2] - box[0]) / W * rw, (box[3] - box[1]) / H * rh]
+    fps = meta['fps']
+    # the video: every frame, through Blender's FFmpeg (queued, encoded together at the end)
+    d = os.path.join(TMP, name); os.makedirs(d, exist_ok=True)
+    pngs = []
+    for i, im in enumerate(out):
+        f = os.path.join(d, f"{i:04d}.png"); im.save(f, compress_level=1); pngs.append(f.replace('\\', '/'))
+    JOBS.append(dict(frames=pngs, out=os.path.join(DST, name + '.webm').replace('\\', '/'), fps=fps,
+                     crf=meta.get('crf', 'MEDIUM')))
+    # the fallback: half the frames, lighter
+    step = 2 if fps >= 24 else 1
+    lite = out[::step]
     path = os.path.join(DST, name + '.webp')
-    dur = int(1000 / meta['fps'])
-    out[0].save(path, save_all=True, append_images=out[1:], duration=dur, loop=0, quality=60, method=6, alpha_quality=60,
-                lossless=False, allow_mixed=True)
-    print("PACKED", name, len(out), out[0].size, f"{os.path.getsize(path) / 1024:.0f} KB")
-    return dict(src=f"/static/life/{name}.webp", rect=[round(v, 3) for v in rect], ms=len(out) * dur)
+    dur = int(1000 * step / fps)
+    lite[0].save(path, save_all=True, append_images=lite[1:], duration=dur, loop=0, quality=55, method=6, alpha_quality=50,
+                 lossless=False, allow_mixed=True)
+    print("PACKED", name, len(out), out[0].size, f"webp {os.path.getsize(path) / 1024:.0f} KB")
+    return dict(src=f"/static/life/{name}.webp", webm=f"/static/life/{name}.webm", rect=[round(v, 3) for v in rect],
+                ms=round(len(out) * 1000 / fps))
 
 
 life = {'walkers': [], 'loops': []}
@@ -64,7 +85,7 @@ if os.path.exists(old):
 for mf in sorted(glob.glob(os.path.join(SRC, '*.json'))):
     meta = json.load(open(mf)); name = os.path.splitext(os.path.basename(mf))[0]
     frames = sorted(glob.glob(os.path.join(SRC, f"{name}_[0-9][0-9][0-9][0-9].png")))
-    if not frames: continue
+    if not frames or (ONLY and name not in ONLY): continue
     if meta.get('sky'):                                  # things that pass overhead now and then
         e = pack(frames, meta, name, meta.get('depth'))
         if e:
@@ -80,7 +101,7 @@ for mf in sorted(glob.glob(os.path.join(SRC, '*.json'))):
         if e:
             e['name'] = name
             life['loops'] = [l for l in life['loops'] if l.get('name') != name] + [e]
-ORDER = ['stall', 'cats']                                     # back to front: opaque patches first
+ORDER = ['stall', 'hover', 'sphynx', 'black']                  # back to front: opaque patches first
 life['loops'].sort(key=lambda l: ORDER.index(l['name']) if l['name'] in ORDER else len(ORDER))
 gl = os.path.join(SRC, 'glass_layers.json')                   # the glass and the spot it leaves
 if os.path.exists(gl):
@@ -90,5 +111,13 @@ if os.path.exists(gl):
     Image.open(os.path.join(SRC, 'glass_on.png')).convert('RGBA').save(os.path.join(DST, 'glass_on.webp'), quality=90)
     life['glass'] = dict(off='/static/life/glass_off.webp', on='/static/life/glass_on.webp', rect=[round(v, 3) for v in g['rect']])
     print("GLASS packed", life['glass']['rect'])
+if JOBS:
+    jf = os.path.join(TMP, 'jobs.json'); json.dump(JOBS, open(jf, 'w'))
+    res = subprocess.run([BLENDER, '-b', '--factory-startup', '--python', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'encode_webm.py'), '--', jf],
+                         capture_output=True, text=True)
+    for line in res.stdout.splitlines():
+        if line.startswith('WEBM'): print(line)
+    if res.returncode: print(res.stdout[-2000:], res.stderr[-2000:]); sys.exit('encode failed')
+shutil.rmtree(TMP, ignore_errors=True)
 json.dump(life, open(old, 'w'), indent=1)
 print("LIFE", len(life['walkers']), "walkers,", len(life['loops']), "loops,", len(life.get('sky', [])), "overhead")

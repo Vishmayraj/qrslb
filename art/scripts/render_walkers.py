@@ -13,7 +13,7 @@ actors = mod('actors')
 args = sys.argv[sys.argv.index('--') + 1:]
 WHO, OUT = args[0], args[1]; TEST = len(args) > 2 and args[2] == 'test'
 os.makedirs(OUT, exist_ok=True)
-FPS_OUT = 12
+FPS_OUT = 24
 
 # who walks where. y runs down the street from the camera; lanes keep clear of the stall (x < -0.4)
 PLANS = {
@@ -174,6 +174,28 @@ elif prop == 'bag':
     bg = make_box('bag', (0.12, 0.3, 0.32), matte('bag', (0.55, 0.45, 0.33), 0.8))
     bone_prop(bg, 'LeftHand'); bg.location = (0, 0.22, 0)
 
+# ---- 3b. a soft contact shadow under the feet: the street's neon is too diffuse to cast one, and without it they float
+sh_me = bpy.data.meshes.new('contact'); k = 0.42
+sh_me.from_pydata([(-k, -k * 1.5, 0), (k, -k * 1.5, 0), (k, k * 1.5, 0), (-k, k * 1.5, 0)], [], [(0, 1, 2, 3)])
+sh_me.uv_layers.new()
+sm = bpy.data.materials.new('contact'); sm.use_nodes = True; nt = sm.node_tree; nt.nodes.clear()
+tc = nt.nodes.new('ShaderNodeTexCoord'); gr = nt.nodes.new('ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'
+mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1 / k, 1 / (k * 1.5), 1)
+pw = nt.nodes.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 1.6
+mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = 0.6
+tr_ = nt.nodes.new('ShaderNodeBsdfTransparent'); bk = nt.nodes.new('ShaderNodeBsdfDiffuse'); bk.inputs['Color'].default_value = (0, 0, 0, 1)
+mx = nt.nodes.new('ShaderNodeMixShader'); out = nt.nodes.new('ShaderNodeOutputMaterial')
+nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], gr.inputs['Vector'])
+nt.links.new(gr.outputs['Fac'], pw.inputs[0]); nt.links.new(pw.outputs[0], mul.inputs[0])
+nt.links.new(mul.outputs[0], mx.inputs['Fac']); nt.links.new(tr_.outputs[0], mx.inputs[1]); nt.links.new(bk.outputs[0], mx.inputs[2])
+nt.links.new(mx.outputs[0], out.inputs['Surface'])
+sh_me.materials.append(sm)
+shadow = bpy.data.objects.new('contact_shadow', sh_me); coll.objects.link(shadow); shadow.is_holdout = False
+shadow.visible_shadow = False
+cl_ = shadow.constraints.new('COPY_LOCATION'); cl_.target = rig; cl_.subtarget = 'mixamorig:Hips'; cl_.use_z = False
+shadow.location.z = 0.004
+cr_ = shadow.constraints.new('COPY_ROTATION'); cr_.target = rig; cr_.use_x = False; cr_.use_y = False
+
 # ---- 4. frame only what he crosses, at the page's size
 pts = []
 for t in (0, 0.25, 0.5, 0.75, 1):
@@ -184,11 +206,11 @@ for t in (0, 0.25, 0.5, 0.75, 1):
 u0 = max(0, min(p.x for p in pts) - 0.01); u1 = min(1, max(p.x for p in pts) + 0.01)
 v0 = max(0, min(p.y for p in pts) - 0.01); v1 = min(1, max(p.y for p in pts) + 0.01)
 r = sc.render
-r.resolution_x, r.resolution_y, r.resolution_percentage = 1440, 900, 100
+r.resolution_x, r.resolution_y, r.resolution_percentage = 2880, 1800, 100
 r.use_border = True; r.use_crop_to_border = True
 r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = u0, u1, v0, v1
 r.film_transparent = True; r.use_persistent_data = True
-sc.cycles.samples = 16 if TEST else 40; sc.cycles.use_denoising = True
+sc.cycles.samples = 16 if TEST else 32; sc.cycles.use_denoising = True
 cam.data.dof.use_dof = True
 img = r.image_settings
 if hasattr(img, 'media_type'): img.media_type = 'IMAGE'

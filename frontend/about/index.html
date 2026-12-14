@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>About · QRSLB</title>
+<meta name="description" content="How QRSLB moves a link or a note from your phone to a computer that isn't yours, and what it keeps (nothing)." />
+<meta name="theme-color" content="#FFFFFF" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet" />
+<style>
+  /* About: the back of the poster. The same white sheet, the same three accents. */
+  :root {
+    --white: #FFFFFF; --ink: #0B0B0F; --ink-2: #4A4A52; --rule: #E4E4EA;
+    --cyan: #00B8E6;      /* the computer */
+    --magenta: #F0287A;   /* the phone */
+    --amber: #FFB000;     /* the link */
+    --px: 'Pixelify Sans', 'DotGothic16', ui-monospace, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: var(--white); color: var(--ink); font-family: var(--px); }
+  ::selection { background: var(--amber); color: var(--ink); }
+  body { display: flex; justify-content: center; }
+  .sheet { width: 100%; max-width: 720px; padding: 40px 24px 56px; }
+
+  .top { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; letter-spacing: .1em; color: var(--ink-2); }
+  .top a { color: var(--ink-2); }
+
+  header { position: relative; margin: 44px 0 40px; }
+  h1 { font-weight: 700; line-height: .92; }
+  h1 span, h1 em { display: block; font-style: normal; }
+  h1 .l1 { font-size: clamp(48px, 11vw, 84px); transform: rotate(-2deg); transform-origin: left; }
+  h1 em { font-size: clamp(64px, 16vw, 120px); color: var(--magenta); margin-left: .6em; transform: rotate(-3deg); }
+  .cat { position: absolute; right: 0; bottom: -6px; width: 144px; height: 144px; image-rendering: pixelated; }
+
+  section { padding: 30px 0; border-top: 2px solid var(--ink); }
+  h2 { font-size: 26px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
+  h2 i { width: 14px; height: 14px; display: inline-block; flex: none; }
+  p, li { font-size: 18px; line-height: 1.5; max-width: 60ch; }
+  p + p { margin-top: 12px; }
+  ol { list-style: none; counter-reset: step; display: grid; gap: 14px; }
+  ol li { counter-increment: step; display: grid; grid-template-columns: 2.2em 1fr; }
+  ol li::before { content: counter(step); font-weight: 700; font-size: 22px; line-height: 1.2; }
+  ul { list-style: none; display: grid; gap: 10px; }
+  ul li { display: grid; grid-template-columns: 1.4em 1fr; }
+  ul li::before { content: "■"; font-size: 12px; line-height: 2.1; }
+  .c { color: var(--cyan); } .m { color: var(--magenta); } .a { color: var(--amber); }
+  b { font-weight: 700; }
+  a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+  a:hover { color: var(--magenta); }
+  a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+  .small p, .small li { font-size: 15px; color: var(--ink-2); }
+  .back { display: inline-block; margin-top: 34px; font-size: 18px; }
+  @media (max-width: 520px) { .cat { width: 96px; height: 96px; bottom: -10px; } p, li { font-size: 17px; } }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <p class="top"><span>QRSLB</span><a href="/">back to the poster</a></p>
+
+  <header>
+    <h1><span class="l1">About the</span><em>cat.</em></h1>
+    <canvas class="cat" id="cat" width="48" height="48" aria-hidden="true"></canvas>
+  </header>
+
+  <section>
+    <h2><i style="background:var(--ink)"></i>What it is</h2>
+    <p>A way to get a link or a note from <span class="m">your phone</span> onto <span class="c">a computer that isn't yours</span>: a college lab, a library, a print shop, someone else's desk. No logging in to anything on a machine you don't trust, and nothing left behind on it.</p>
+  </section>
+
+  <section>
+    <h2><i style="background:var(--ink)"></i>How it works</h2>
+    <ol>
+      <li><span>The poster on <span class="c">the computer</span> shows a QR code.</span></li>
+      <li><span>Scan it with <span class="m">your phone</span>, then paste a link or type a note, up to 3000 characters.</span></li>
+      <li><span>Press Whisper it. <span class="a">The link</span> opens on the computer; a note appears there, ready to copy.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2><i style="background:var(--cyan)"></i>What happens to what you send</h2>
+    <ul>
+      <li><span>It goes <b>straight from your phone to that computer</b>, over an encrypted WebRTC connection between the two browsers. It does not pass through our server, and we never see it.</span></li>
+      <li><span>Our server only introduces the two devices to each other. It keeps no record of what was sent.</span></li>
+      <li><span>Only the phone that scanned the code can whisper. The code carries a secret that never reaches the server; a message without it is ignored.</span></li>
+      <li><span>One message per poster. After it arrives, or after 10 minutes, that poster is gone for good and a new one goes up.</span></li>
+      <li><span>Nothing is saved on the computer by us. A link opens in a new tab: close it when you're done, as you would anything on a shared machine.</span></li>
+      <li><span>The pages count visits with <a href="https://umami.is/" rel="noopener">Umami</a>: no cookies, nothing that identifies you, nothing of what you send.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><i style="background:var(--amber)"></i>Good to know</h2>
+    <ul>
+      <li><span>Links must start with http:// or https://. Anything else is sent as plain text.</span></li>
+      <li><span>Some browsers block the new tab. The poster then shows an Open link button; press it.</span></li>
+      <li><span>If the phone and the computer are on very different networks, the connection can take a few seconds longer.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><i style="background:var(--magenta)"></i>The street</h2>
+    <p>The poster hangs in a night street in a city that watches everyone. Every other light belongs to the Bureau of Civic Safety and the companies it approves. The poster is the one honest light there, and the Bureau would like it gone.</p>
+    <p>All of the signs are in Japanese. Somewhere near the oden stall hangs a magnifying glass that reads them in English.</p>
+  </section>
+
+  <section class="small">
+    <h2><i style="background:var(--ink-2)"></i>Credits</h2>
+    <ul>
+      <li><span>Street rendered in Blender, with CC0 assets from <a href="https://polyhaven.com/" rel="noopener">Poly Haven</a> and people from <a href="https://static.makehumancommunity.org/" rel="noopener">MakeHuman</a> (CC0), moved with <a href="https://www.mixamo.com/" rel="noopener">Mixamo</a> animations.</span></li>
+      <li><span>"<a href="https://sketchfab.com/3d-models/an-animated-cat-aec25699660043a29595f9572149d1e8" rel="noopener">An Animated Cat</a>" by Evil_Katz, CC BY 4.0.</span></li>
+      <li><span>"Sphynx Cat – Rigged &amp; Animated (10 Anims)" by <a href="https://sketchfab.com/animalanimator" rel="noopener">Animal Animator</a>, CC BY 4.0.</span></li>
+      <li><span>"Walk-japanese-man" by <a href="https://sketchfab.com/endonoriko" rel="noopener">ddd</a>, CC BY 4.0.</span></li>
+      <li><span>Fonts: Pixelify Sans and DotGothic16; on the street, Dela Gothic One, Zen Kaku Gothic New and M PLUS Rounded 1c (all SIL Open Font License).</span></li>
+      <li><span>The pixel cat, the posters and every company on the street are made up for QRSLB. <a href="https://github.com/Vishmayraj/qrslb" rel="noopener">Source on GitHub</a>.</span></li>
+    </ul>
+  </section>
+
+  <a class="back" href="/">← back to the poster</a>
+</main>
+<script src="/static/cat.js"></script>
+<script>
+  const cat = window.makeCat && makeCat(document.getElementById('cat'));
+  if (cat) cat.set('sleep');
+</script>
+</body>
+</html>
