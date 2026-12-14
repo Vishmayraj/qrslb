@@ -3,7 +3,7 @@
 **Scan a QR on your phone → link opens instantly on the desktop.**  
 A browser-native P2P link transfer tool built for one sharp problem: sending links to foreign or temporary computers without logging into anything.
 
-🌐 **Live:** [qrslb.onrender.com](https://qrslb.onrender.com) &nbsp;|&nbsp; No install. No login. No app.
+🌐 **Live:** [useqrslb.onrender.com](https://useqrslb.onrender.com) &nbsp;|&nbsp; No install. No login. No app.
 
 ---
 
@@ -163,7 +163,7 @@ Open `http://localhost:8000` on desktop. For phone testing use your local IP (`h
 
 ## Deploying to Render
 
-The repo includes `render.yaml` (a Blueprint). In Render choose **New → Blueprint**, connect the repo, and paste your `METERED_API_KEY` when asked. Build and start commands, the health check and the other variables come from `render.yaml`. If your service URL is not `qrslb.onrender.com`, set `ALLOWED_ORIGIN` to your URL.
+The repo includes `render.yaml` (a Blueprint). In Render choose **New → Blueprint**, connect the repo, and paste your `METERED_API_KEY` when asked. Build and start commands, the health check and the other variables come from `render.yaml`. If your service URL is not `useqrslb.onrender.com`, set `ALLOWED_ORIGIN` to your URL.
 
 ---
 

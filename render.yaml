@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: qrslb
+    name: useqrslb
     runtime: python
     plan: free
     # Run from the repo root: requirements.txt lives here and the app imports `backend.*`
@@ -16,4 +16,4 @@ services:
       - key: METERED_DOMAIN
         value: qrslb.metered.live
       - key: ALLOWED_ORIGIN
-        value: https://qrslb.onrender.com
+        value: https://useqrslb.onrender.com

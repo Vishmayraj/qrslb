@@ -84,7 +84,7 @@ app = FastAPI(
 
 # CORS — only allow requests from the app's own origin (fails closed: set ALLOWED_ORIGIN for another host)
 # On Render this is your *.onrender.com domain
-ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "https://qrslb.onrender.com")
+ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "https://useqrslb.onrender.com")
 
 app.add_middleware(
     CORSMiddleware,
