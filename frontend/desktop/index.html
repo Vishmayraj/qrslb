@@ -167,46 +167,47 @@
   #qr-view, #success-view { inset: 0; }
   #qr-view > *, #success-view > * { position: absolute; }
 
+  /* The QR on a sticker over the cat. The 4.4cqw of white round the code is its quiet zone, more than
+     four modules for any URL the server hands out; the tape reaches at most 1cqw into it, and nothing else does. */
   .sticker {
-    left: 57cqw; top: 36cqw; width: 37cqw; aspect-ratio: 1;
-    background: var(--white); padding: 1.4cqw;
+    left: 7cqw; top: 60cqw; width: 40cqw; aspect-ratio: 1;
+    background: var(--white); padding: 4.4cqw;
     outline: .6cqw solid var(--ink); outline-offset: 0;
-    transform: rotate(5deg); display: grid; place-items: center;
+    transform: rotate(-3deg); display: grid; place-items: center;
   }
-  .sticker.tap { animation: tap .55s steps(5); }
-  @keyframes tap { 0% { transform: rotate(5deg); } 30% { transform: rotate(9deg) translate(.8cqw, -.4cqw); } 60% { transform: rotate(2deg); } 100% { transform: rotate(5deg); } }
-  .tape { position: absolute; width: 11cqw; height: 4cqw; background: rgba(255, 176, 0, .55); }
-  .tape.a { top: -2cqw; left: -3cqw; transform: rotate(-32deg); }
-  .tape.b { bottom: -1.6cqw; right: -3.4cqw; transform: rotate(-28deg); background: rgba(0, 184, 230, .4); }
+  .tape { position: absolute; width: 12cqw; height: 3.6cqw; background: rgba(255, 176, 0, .55); }
+  .tape.a { top: -2.8cqw; left: 5cqw; transform: rotate(-2deg); }
+  .tape.b { bottom: -2.8cqw; right: 6cqw; transform: rotate(2deg); background: rgba(0, 184, 230, .4); }
   #qrcode, #qrcode img, #qrcode canvas { display: block; width: 100% !important; height: auto !important; image-rendering: pixelated; }
   .hidden { display: none !important; }
-  body[data-state="connected"] .sticker { opacity: .35; }
+  body[data-state="connected"] .sticker, body[data-state="expired"] .sticker { opacity: .35; }
 
   .loading { display: grid; grid-template-columns: repeat(3, 3cqw); gap: 2cqw; }
   .loading i { width: 3cqw; height: 3cqw; background: var(--ink); animation: blink 1s steps(1) infinite; }
   .loading i:nth-child(2) { animation-delay: .33s; } .loading i:nth-child(3) { animation-delay: .66s; }
   @keyframes blink { 50% { opacity: .1; } }
 
-  .cat { left: -1cqw; top: 45cqw; width: 64cqw; height: 64cqw; image-rendering: pixelated; pointer-events: none; }
+  /* the cat is the bottom layer of the poster: the words, the sticker and the message all sit on it */
+  .cat { left: 0; top: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 
-  .status { left: 6cqw; top: 111cqw; display: flex; align-items: center; gap: 2cqw; font-size: 4.6cqw; transform: rotate(-1deg); }
+  .status { left: 6cqw; top: 118cqw; display: flex; align-items: center; gap: 2cqw; font-size: 4.6cqw; transform: rotate(-1deg); }
   .dot { width: 2.4cqw; height: 2.4cqw; background: var(--ink-2); flex: none; }
   .dot.waiting { background: var(--cyan); animation: blink 1.2s steps(1) infinite; }
   .dot.paired  { background: var(--magenta); }
   .dot.ok      { background: var(--amber); }
   .dot.error   { background: var(--magenta); animation: none; }
 
-  .time { right: 6cqw; top: 122.5cqw; width: 34cqw; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2cqw; font-size: 3.6cqw; color: var(--ink-2); transform: rotate(2deg); }
+  .time { right: 6cqw; top: 126.5cqw; width: 34cqw; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2cqw; font-size: 3.6cqw; color: var(--ink-2); transform: rotate(2deg); }
   .bar { height: 1.6cqw; background: #EDEDF0; }
   .bar span { display: block; height: 100%; width: 100%; background: var(--amber); transition: width 1s steps(4); }
   #timer { font-variant-numeric: tabular-nums; color: var(--ink); }
 
-  .links { left: 6cqw; top: 122cqw; display: flex; gap: 4cqw; font-size: 3.6cqw; }
+  .links { left: 6cqw; top: 127cqw; display: flex; gap: 4cqw; font-size: 3.6cqw; }
   .links a { color: var(--ink-2); text-underline-offset: .8cqw; }
   .links a:hover { color: var(--magenta); }
 
-  .retry { right: 6cqw; top: 86cqw; }
-  .btns { display: flex; flex-direction: column; align-items: flex-end; gap: 2.4cqw; }
+  .retry { left: 13cqw; top: 75cqw; transform: rotate(-3deg); }
+  .btns { display: flex; gap: 2.4cqw; }
   .btn {
     font: inherit; font-size: 4.4cqw; font-weight: 600; cursor: pointer;
     padding: 1.8cqw 3.4cqw; border: .8cqw solid var(--ink); background: var(--white); color: var(--ink);
@@ -216,27 +217,30 @@
   .btn:active { transform: translateY(.5cqw); }
   .btn:focus-visible, .links a:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 
-  /* received */
+  /* received: the message on a slip near the top, the cat asleep along the bottom */
   #success-view { display: none; }
   #success-view.show { display: block; }
-  .t.done span:nth-child(1) { font-size: 8.6cqw; color: var(--ink); font-weight: 700; margin: 0; }
-  .t.done span:nth-child(2) { font-size: 8.6cqw; color: var(--ink); font-weight: 700; margin-left: 9cqw; }
+  .t.done { left: 8cqw; top: 5cqw; transform: rotate(-2deg); }
+  .t.done span:nth-child(1), .t.done span:nth-child(2) { font-size: 7.4cqw; color: var(--ink); font-weight: 700; margin: 0; }
+  .t.done span:nth-child(2) { margin-left: 8cqw; }
   .t.done em { display: inline; font-size: 1em; margin: 0; }
+  .slip { left: 8cqw; right: 8cqw; top: 23cqw; display: flex; flex-direction: column; align-items: center; gap: 3cqw; }
   #opened-url {
-    left: 50cqw; top: 34cqw; width: 44cqw; max-height: 34cqw; overflow: auto;
+    min-width: 46cqw; max-width: 100%; max-height: 42cqw; overflow: auto; overscroll-behavior: contain;
     font-size: 3.8cqw; line-height: 1.45; word-break: break-all;
-    border: .7cqw dashed var(--amber); padding: 2.4cqw; background: #FFFDF5;
-    transform: rotate(2.5deg);
+    border: .7cqw dashed var(--amber); padding: 2.4cqw 3cqw; background: #FFFDF5;
+    transform: rotate(-1deg);
+    scrollbar-width: thin; scrollbar-color: var(--ink-2) transparent;
   }
-  #opened-url.text { word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; }
-  #success-view .btns { right: 6cqw; top: 74cqw; }
-  .note { left: 6cqw; top: 111cqw; width: 88cqw; font-size: 3.4cqw; color: var(--ink-2); }
-
+  #opened-url.text { font-size: 3.5cqw; word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; }
+  #opened-url:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  .slip .btns { align-self: flex-start; transform: rotate(1deg); }
+  .note { align-self: flex-start; max-width: 50cqw; margin-top: -1cqw; font-size: 3.2cqw; line-height: 1.3; color: var(--ink-2); }
 
   @media (prefers-reduced-motion: reduce) {
     .world { transition: none; }
     .glow, .glass-spot::after { animation: none !important; }
-    .board, .dot.waiting, .loading i, .sticker.tap { animation: none !important; }
+    .board, .dot.waiting, .loading i { animation: none !important; }
   }
 </style>
 
@@ -258,6 +262,7 @@
 <button class="putback" id="putback" type="button">Hang the glass back · Esc</button>
 <div class="hang" id="hang">
   <main class="board" id="board">
+    <canvas class="cat" id="cat" width="72" height="96" aria-hidden="true"></canvas>
     <p class="no">no.<span id="poster-no">----</span></p>
 
     <!-- waiting -->
@@ -276,16 +281,17 @@
     <!-- received -->
     <div id="success-view">
       <h1 class="t done"><span>The cat brought</span><span>you <em>something.</em></span></h1>
-      <p id="opened-url"></p>
-      <div class="btns">
-        <button class="btn solid" id="open-btn" onclick="openReceivedLink()">Open link</button>
-        <button class="btn solid" id="copy-btn" onclick="copyReceivedText()" hidden>Copy text</button>
-        <button class="btn" onclick="resetSession()">New whisper</button>
+      <div class="slip">
+        <p id="opened-url" tabindex="0"></p>
+        <div class="btns">
+          <button class="btn solid" id="open-btn" onclick="openReceivedLink()">Open link</button>
+          <button class="btn solid" id="copy-btn" onclick="copyReceivedText()" hidden>Copy text</button>
+          <button class="btn" onclick="resetSession()">New whisper</button>
+        </div>
+        <p class="note" id="received-note">Didn't open? Your browser held it back. Use Open link.</p>
       </div>
-      <p class="note" id="received-note">Didn't open? Your browser held it back. Use Open link.</p>
     </div>
 
-    <canvas class="cat" id="cat" width="48" height="48" aria-hidden="true"></canvas>
     <nav class="links" aria-label="About this poster"><a href="/about">about</a><a href="https://github.com/Vishmayraj/qrslb" target="_blank" rel="noopener">source</a></nav>
   </main>
 </div>
@@ -293,32 +299,36 @@
 
 <script>
 // ─────────────────────────────────────────────────────────────────────────────
-// The cat: a procedural pixel sprite (48×48), original art for QRSLB.
-// Shapes are rasterised on a 48px grid, then outlined and shaded, so the
-// cat can move (bat the poster, perk up, lean in, carry a letter, nap).
+// The cat: a procedural pixel sprite as big as the poster (72×96), original art for QRSLB,
+// in the poster's first style: a plum outline, flat white fur with one soft shadow, small
+// dark eyes with a shine, a magenta nose, collar and tail tip, an amber bell.
+// It sits behind the QR sticker turned to the right and never looks at you: it licks a paw,
+// washes its face, looks off, looks up at the lamps, yawns. When a message lands it settles
+// down along the bottom of the poster and sleeps. Drawn at 10 frames a second.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PAL = {
   o: '#3A1030',  // outline, plum
   w: '#FFFFFF',  // fur
   l: '#E4D8F0',  // fur in shadow
-  p: '#FFC2DA',  // pink: inner ears, beans, blush
+  p: '#FFC2DA',  // pink: inner ears, beans, blush, tongue
   m: '#F0287A',  // magenta: collar, nose, tail tip
   e: '#2A0B26',  // eyes
   h: '#FFFFFF',  // eye shine
-  a: '#FFB000',  // amber: bell, sparkle, seal
+  a: '#FFB000',  // amber: bell, sparkle
   q: '#C9B6DA',  // soft inner line
-  c: '#00B8E6',  // cyan: the whisper
+  c: '#00B8E6',  // cyan: this screen whispering
 };
-const G = 48;
+const G = 72, GH = 96;
 const catCanvas = document.getElementById('cat');
 const catCtx = catCanvas.getContext('2d');
-const sticker = document.getElementById('sticker');
 let catMode = 'idle', catT0 = performance.now();
 
 const ell = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+// an ellipse with a scalloped, furry edge
+const fur = (x, y, cx, cy, rx, ry) => ell(x, y, cx, cy, rx, ry);   // smooth, as the first cat was
 function cap(x, y, ax, ay, bx, by, r) {
-  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
   return (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2 <= r * r;
 }
 function tri(x, y, a, b, c) {
@@ -328,139 +338,224 @@ function tri(x, y, a, b, c) {
 }
 const shrink = (t, k) => { const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3; return t.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]); };
 const ease = (u) => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);
+const lerp = (a, b, k) => a + (b - a) * k;
+const mix = (A, B, k) => Array.isArray(A) ? A.map((v, i) => mix(v, B[i], k)) : lerp(A, B, k);
 
-// pose for a mode at time t (seconds)
+// The two bodies the cat has: sitting up behind the sticker, and lying along the bottom.
+// Ellipses are [cx, cy, rx, ry]; legs are shoulder, elbow, paw and a radius; the tail is a curve base, bend, tip.
+const SIT = {
+  torso: [42, 63, 17, 14], chest: [50, 55, 12.5, 15.5], haunch: [33, 68, 13, 10.5], hind: [39, 78.6, 7, 2.6],
+  legF: [47, 63, 47, 70, 48, 77, 3.4], pawF: [48.5, 78.6, 4, 2.6],
+  legN: [55, 58, 55, 68, 56, 77, 3.8], pawN: [57, 78.6, 4.6, 2.8],
+  head: [51, 30], tail: [27, 74, 6, 76, 12, 54],
+};
+const LIE = {
+  torso: [30, 79, 22, 7.5], chest: [46, 78, 9, 7], haunch: [17, 78, 12, 8], hind: [33, 85, 5, 2],
+  legF: [44, 80, 50, 83, 56, 84, 3], pawF: [57.5, 84.5, 3.6, 2.2],
+  legN: [46, 82, 52, 85, 58, 85.5, 3.2], pawN: [60, 85.8, 4, 2.3],
+  head: [55, 73], tail: [8, 81, 2, 88, 30, 86.5],
+};
+const rigMix = (k) => Object.fromEntries(Object.keys(SIT).map(key => [key, mix(SIT[key], LIE[key], k)]));
+
+// idle grooming, a 16 s loop: [time, head dx, head dy, tilt, paw up, paw x, paw y, look]
+const IDLE_KEYS = [
+  [0,    0, 0,  0,    0, 62, 42, 1],
+  [.6,   1, 2,  .22,  1, 62, 42, 0],   // lick the paw
+  [4.4,  1, 2,  .22,  1, 62, 42, 0],
+  [5.0,  0, 4,  .4,   1, 59, 40, 0],   // wash the face, twice: paw from cheek to ear
+  [5.6,  0, 4,  .4,   1, 61, 33, 0],
+  [6.2,  0, 4,  .4,   1, 59, 40, 0],
+  [6.8,  0, 4,  .4,   1, 61, 33, 0],
+  [7.4,  0, 4,  .4,   1, 59, 40, 0],
+  [8.0,  0, 0, -.04,  0, 62, 42, 1],   // sit, look off to the right
+  [11.2, 0, 0, -.04,  0, 62, 42, 1],
+  [11.8, 0, -1, -.24, 0, 62, 42, 1],   // look up at the lamps
+  [13.4, 0, -1, -.24, 0, 62, 42, 1],
+  [13.9, 0, -1, -.16, 0, 62, 42, 0],   // yawn
+  [14.9, 0, -1, -.16, 0, 62, 42, 0],
+  [15.5, 0, 0,  0,    0, 62, 42, 1],
+  [16,   0, 0,  0,    0, 62, 42, 1],
+];
+function keyAt(keys, u) {
+  let a = keys[0], b = keys[keys.length - 1];
+  for (let j = 0; j < keys.length - 1; j++) if (u >= keys[j][0] && u < keys[j + 1][0]) { a = keys[j]; b = keys[j + 1]; break; }
+  const k = ease((u - a[0]) / ((b[0] - a[0]) || 1));
+  return a.map((v, j) => lerp(v, b[j], k));
+}
+
+// pose for a mode at time t (seconds since the mode began)
 function pose(mode, t) {
-  const P = { hx: 0, hy: 0, earL: [0, 0], earR: [0, 0], paw: 0, tail: t * 1.8, tailAmp: 2, blink: (t % 4.3) < .14,
-              sleep: false, letter: false, sparkle: false, whisper: false, tap: false };
+  const P = { rig: SIT, hx: 0, hy: 0, tilt: 0, paw: 0, pawAt: [62, 42], look: 1, up: false, eyes: 'open',
+              ear: 0, earFlick: 0, tongue: false, yawn: 0, tail: t * 1.4, tailAmp: 2.2, zs: false, whisper: false, marks: false, breathe: 0 };
+  P.blink = (t % 4.7) < .15;
   if (mode === 'idle') {
-    const u = t % 5.2;                       // bat the poster every few seconds
-    if (u < 1.5) {
-      P.paw = u < .45 ? ease(u / .45) : u < .95 ? 1 - .12 * Math.abs(Math.sin((u - .45) * 12)) : 1 - ease((u - .95) / .5);
-      P.hx = Math.round(P.paw); P.hy = -Math.round(P.paw);
-      P.tap = u >= .45 && u < .55;
-    }
-  } else if (mode === 'alert') {
-    P.hy = -1; P.earL = [0, -1]; P.earR = [0, -1]; P.sparkle = (t % .8) < .5; P.tailAmp = 3.5; P.tail = t * 4;
-  } else if (mode === 'listen') {
-    P.hx = 2; P.hy = (t % 3) < 1.5 ? 0 : 1; P.earR = [2, 2]; P.whisper = true;
-    if ((t % 2.6) < .15) P.earR = [3, 3];
-  } else if (mode === 'letter') {
-    P.hy = -1; P.letter = true; P.sparkle = (t % 1) < .6; P.tail = t * 3.5; P.tailAmp = 3;
-  } else if (mode === 'sleep') {
-    P.hy = 3; P.hx = -1; P.sleep = true; P.tailAmp = .4; P.tail = t * .5;
+    const u = t % 16, k = keyAt(IDLE_KEYS, u);
+    [, P.hx, P.hy, P.tilt, P.paw, P.pawAt[0], P.pawAt[1], P.look] = k;
+    if (u >= .5 && u < 4.6) {                                    // licking: eyes shut, tongue going, paw bobbing
+      P.eyes = 'happy'; P.tongue = Math.floor(u * 5) % 2 === 0; P.pawAt[1] += Math.sin(u * 7.85) * .7;
+    } else if (u >= 4.6 && u < 7.7) P.eyes = 'happy';
+    else if (u >= 11.7 && u < 13.6) P.up = true;
+    else if (u >= 13.6 && u < 15.1) { P.eyes = 'shut'; P.yawn = u < 14 ? (u - 13.6) / .4 : u > 14.7 ? (15.1 - u) / .4 : 1; }
+    if (u >= 10.4 && u < 10.7) P.earFlick = 1;                    // an ear twitches at something down the street
+    if (P.blink && P.eyes === 'open') P.eyes = 'shut';
+  } else if (mode === 'alert') {                                 // a phone is here: ears up, eyes wide, off to the right
+    P.hy = -2; P.tilt = -.1; P.ear = -1.5; P.eyes = 'wide'; P.marks = (t % .8) < .5; P.tailAmp = 3.4; P.tail = t * 4;
+  } else if (mode === 'listen') {                                 // someone is typing: head cocked, ear turned, eyes half shut
+    P.hx = 1; P.tilt = .14 + ((t % 3) < 1.5 ? 0 : .05); P.eyes = 'happy'; P.earFlick = (t % 2.6) < .2 ? 1 : .5; P.whisper = true;
+  } else if (mode === 'letter') {                                 // the message is in: the cat settles down along the bottom and sleeps
+    const body = ease((t - .35) / 1.3), head = ease((t - .55) / 1.5), doze = ease((t - 2) / .6);
+    P.rig = rigMix(body);
+    P.hy = -2 * (1 - head) * (t < .35 ? ease(t / .35) : 1);      // looks up first
+    P.tilt = lerp(-.12, .1, head);
+    P.ear = t < 1.2 ? -1 : lerp(-1, .5, doze);
+    P.eyes = doze >= 1 ? 'shut' : t > 1.6 ? 'half' : 'open';
+    P.tailAmp = lerp(2.2, .4, body); P.tail = t * lerp(1.4, .5, body);
+    P.zs = t > 2.6; P.breathe = doze;
+  } else if (mode === 'sleep') {                                  // the whisper faded: asleep sitting up, head down
+    P.hy = 4; P.hx = -1; P.tilt = .38; P.eyes = 'shut'; P.ear = .5; P.tailAmp = .4; P.tail = t * .5; P.zs = true; P.breathe = 1;
   }
   return P;
 }
 
 function renderCat(P, t) {
-  const part = new Array(G * G).fill(0), col = new Array(G * G).fill('');
-  const Z = { tail: 1, body: 2, far: 3, head: 4, near: 5 };
-  const hc = [21 + P.hx, 17 + P.hy];
-  const earL = [[hc[0] - 9.5, hc[1] - 3], [hc[0] - 7.5 + P.earL[0], hc[1] - 12.5 + P.earL[1]], [hc[0] - 2.5, hc[1] - 7.5]];
-  const earR = [[hc[0] + 2.5, hc[1] - 7.5], [hc[0] + 7.5 + P.earR[0], hc[1] - 12.5 + P.earR[1]], [hc[0] + 9.5, hc[1] - 3]];
-  const inL = shrink(earL, .5), inR = shrink(earR, .5);
-  const sh = [P.paw > .05 ? 27 : 25.5, P.paw > .05 ? 31 : 38], pawEnd = [25.5 + 18.5 * P.paw, 45 - 23 * P.paw];
-  const tailPts = [];
+  const R = P.rig, part = new Uint8Array(G * GH), col = new Array(G * GH).fill('');
+  const Z = { legF: 1, body: 2, chest: 3, hind: 4, tail: 5, legN: 6, head: 7, paw: 8 };
+  const hc = [R.head[0] + P.hx, R.head[1] + P.hy], cs = Math.cos(P.tilt), sn = Math.sin(P.tilt);
+  const toLocal = (x, y) => { const dx = x - hc[0], dy = y - hc[1]; return [dx * cs + dy * sn, -dx * sn + dy * cs]; };
+  const W = (lx, ly) => [hc[0] + lx * cs - ly * sn, hc[1] + lx * sn + ly * cs];
+  const earF = [[-14.5, -3], [-12.5 - P.earFlick * .5, -21 + P.ear], [-3, -12]];
+  const earN = [[3, -13], [11 + P.earFlick * 2.5, -21.5 + P.ear + P.earFlick * 2], [16, -3]];
+  const inF = shrink(earF, .55), inN = shrink(earN, .55);
+  const tuftF = [[-15, 1], [-19.5, 6], [-14, 8]], tuftN = [[15.5, 3], [19, 8], [13, 10]], chin = [[-2, 11], [3, 15], [6, 11]];
+  // the near foreleg: down on the floor, or up at the face, bending at the elbow (two bones of 12)
+  const L = R.legN, up = P.paw;
+  let px2 = lerp(L[4], P.pawAt[0], up), py2 = lerp(L[5], P.pawAt[1], up);
+  const dx = px2 - L[0], dy = py2 - L[1], dl = Math.hypot(dx, dy) || 1, d = Math.min(dl, 23.5);
+  px2 = L[0] + dx / dl * d; py2 = L[1] + dy / dl * d;
+  const bend = Math.sqrt(Math.max(0, 144 - d * d / 4));
+  const ik = [L[0] + dx / dl * d / 2 - dy / dl * bend, L[1] + dy / dl * d / 2 + dx / dl * bend];
+  const leg = [L[0], L[1], lerp(L[2], ik[0], up), lerp(L[3], ik[1], up), px2, py2];
+  const pawN = up > .05 ? [leg[4], leg[5], 4, 3.4] : R.pawN;
+  const raised = up > .3;
+  const torso = R.torso.slice(); torso[3] += Math.sin(t * 2.2) * .6 * P.breathe;
+  const [tb0, tb1, tc0, tc1, tt0, tt1] = R.tail, tailPts = [];
   for (let s = 0; s <= 1.0001; s += .04) {
-    const w = Math.sin(P.tail + s * 2.6) * P.tailAmp * s;
-    tailPts.push([36 + 12 * s - 5 * s * s * s + w * .5, 45 - 2 * s - 11 * s * s + w * .3, s]);
+    const w = Math.sin(P.tail + s * 3) * P.tailAmp * s * s, a = (1 - s) ** 2, b = 2 * s * (1 - s), c = s * s;
+    tailPts.push([a * tb0 + b * tc0 + c * tt0 + w * .4, a * tb1 + b * tc1 + c * tt1 - w, 3.4 - s * .7, s]);
   }
+  // soft light from the lamps above and to the left: two shades, dithered where they meet
+  const tone = (x, y, v, a = .62) => v > a ? 'l' : 'w';          // flat white, one soft shadow on the far side
+  const lit = (px, py, e) => ((px - e[0]) / e[2]) * .5 + ((py - e[1]) / e[3]) * .8;
 
-  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+  for (let y = 0; y < GH; y++) for (let x = 0; x < G; x++) {
     const px = x + .5, py = y + .5, i = y * G + x;
     let z = 0, c = '';
-    for (const [tx, ty, s] of tailPts) if (ell(px, py, tx, ty, 2.4 - s * .4, 2.4 - s * .4)) { z = Z.tail; c = s > .8 ? 'm' : ((px - tx) + (py - ty) > 1.2 ? 'l' : 'w'); break; }
-    const inHaunch = ell(px, py, 26, 38.5, 13.5, 8.8), inChest = ell(px, py, 22, 31, 9.6, 9.2), inBack = ell(px, py, 35, 45.8, 5.5, 2);
-    if (inHaunch || inChest || inBack) {
-      z = Z.body; c = 'w';
-      if (inHaunch && !inChest && ((px - 26) / 13.5) * .8 + ((py - 38.5) / 8.8) * .6 > .6) c = 'l';
-      if (!inHaunch && inChest && ((px - 22) / 9.6) * .8 + ((py - 31) / 9.2) * .6 > .7) c = 'l';
+    const F = R.legF;
+    if (cap(px, py, F[0], F[1], F[2], F[3], F[6]) || cap(px, py, F[2], F[3], F[4], F[5], F[6]) || ell(px, py, ...R.pawF)) { z = Z.legF; c = tone(x, y, .6 + (px - F[4]) / 8); }
+    const inT = fur(px, py, ...torso), inH = fur(px, py, ...R.haunch);
+    if (inT || inH) { z = Z.body; c = tone(x, y, inH ? lit(px, py, R.haunch) : lit(px, py, torso)); }
+    if (fur(px, py, ...R.chest)) { z = Z.chest; c = tone(x, y, lit(px, py, R.chest), .72); }
+    if (ell(px, py, ...R.hind)) { z = Z.hind; c = tone(x, y, (py - R.hind[1]) / R.hind[3]); }
+    for (const [tx, ty, r, s] of tailPts) if (ell(px, py, tx, ty, r, r)) { z = Z.tail; c = s > .86 ? 'm' : ((px - tx) + (py - ty) > 1.6 ? 'l' : 'w'); break; }
+    const inLeg = cap(px, py, leg[0], leg[1], leg[2], leg[3], L[6]) || cap(px, py, leg[2], leg[3], leg[4], leg[5], L[6]) || ell(px, py, ...pawN);
+    if (!raised && inLeg) { z = Z.legN; c = tone(x, y, (px - leg[4]) / L[6] * .7); }
+    const [lx, ly] = toLocal(px, py);
+    if (ell(lx, ly, 0, 0, 15, 12.3) || ell(lx, ly, .5, 4.5, 16.5, 8.4) || ell(lx, ly, 9, 5, 6, 4.2)
+        || tri(lx, ly, ...earF) || tri(lx, ly, ...earN)) {
+      z = Z.head;
+      if (tri(lx, ly, ...inF) || tri(lx, ly, ...inN)) c = 'p';
+      else c = ((lx / 16) * .7 + (ly / 12) * .7 > .82) ? 'l' : 'w';
     }
-    if (cap(px, py, 17.5, 38, 17.5, 44.3, 2.8) || ell(px, py, 17, 45.4, 3.6, 2)) { z = Z.far; c = 'w'; }
-    if (ell(px, py, hc[0], hc[1], 10, 8.2) || ell(px, py, hc[0], hc[1] + 3, 11, 5.6) || tri(px, py, ...earL) || tri(px, py, ...earR)) {
-      z = Z.head; c = 'w';
-      if (tri(px, py, ...inL) || tri(px, py, ...inR)) c = 'p';
-      else if (((px - hc[0]) / 11) * .7 + ((py - hc[1]) / 8) * .7 > .82) c = 'l';
+    if (raised && inLeg) {
+      z = Z.paw; c = 'w';
+      if (ell(px, py, pawN[0] - .6, pawN[1] + .2, 1.8, 1.6)) c = 'p';
     }
-    if (cap(px, py, sh[0], sh[1], pawEnd[0], pawEnd[1], 2.7) || ell(px, py, pawEnd[0], pawEnd[1] + .4, 3.3, 2.6)) {
-      z = Z.near; c = 'w';
-      if (P.paw > .6 && ell(px, py, pawEnd[0], pawEnd[1], 1.3, 1.3)) c = 'p';
-    }
-    if (z && y >= 25 && y <= 26 && (z === Z.body || z === Z.head) && Math.abs(px - (22 + P.hx * .5)) < 9) c = 'm';  // collar
     part[i] = z; col[i] = c;
   }
 
-  // outline: around the silhouette, and where a nearer part overlaps a farther one
+  // the collar: two rows of chest just under the chin
+  for (let x = 0; x < G; x++) {
+    if (Math.abs(x + .5 - (R.chest[0] - 1)) > R.chest[2] * .8) continue;
+    for (let y = 1; y < GH - 2; y++) {
+      if (part[(y - 1) * G + x] === Z.head && part[y * G + x] === Z.chest) { col[y * G + x] = 'm'; if (part[(y + 1) * G + x] === Z.chest) col[(y + 1) * G + x] = 'm'; break; }
+    }
+  }
+
+  // outline: dark round the silhouette, a softer line where a nearer part overlaps a farther one
   const out = col.slice();
-  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+  for (let y = 0; y < GH; y++) for (let x = 0; x < G; x++) {
     const i = y * G + x, n = [[1, 0], [-1, 0], [0, 1], [0, -1]]
-      .map(([dx, dy]) => (x + dx < 0 || x + dx >= G || y + dy < 0 || y + dy >= G) ? 0 : part[(y + dy) * G + x + dx]);
+      .map(([dx, dy]) => (x + dx < 0 || x + dx >= G || y + dy < 0 || y + dy >= GH) ? 0 : part[(y + dy) * G + x + dx]);
     if (!part[i] && n.some(v => v)) out[i] = 'o';
-    else if (part[i] && n.some(v => v > part[i] && v >= Z.far)) {
-      const hard = n.some(v => v > part[i] && (v === Z.head || (v === Z.near && P.paw > .3)));
-      out[i] = hard ? 'o' : 'q';
-    }
+    else if (part[i] && n.some(v => v > part[i] && v >= Z.hind)) out[i] = n.some(v => v > part[i] && (v === Z.head || v === Z.paw)) ? 'o' : 'q';
   }
-  const put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < G && y < G) out[y * G + x] = c; };
-  const [hx, hy] = hc.map(Math.round);
+  const put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < G && y < GH) out[y * G + x] = c; };
+  const putL = (lx, ly, c) => { const [x, y] = W(lx, ly); put(x - .5, y - .5, c); };
 
-  // face
-  if (P.sleep || P.blink) {
-    for (const ex of [hx - 5, hx + 3]) { put(ex, hy + 1, 'o'); put(ex + 1, hy + 2, 'o'); put(ex + 2, hy + 1, 'o'); }
-  } else {
-    for (const ex of [hx - 5, hx + 3]) for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 2; dx++) put(ex + dx, hy + dy, dx === 0 && dy === 0 ? 'h' : 'e');
+  // the bell on the collar, under the chin
+  if (P.rig === SIT || R.head[1] < 50) {
+    const [bx, by] = W(1, 14.5);
+    put(bx - 1, by, 'o'); put(bx, by, 'a'); put(bx + 1, by, 'o'); put(bx, by + 1, 'a'); put(bx - 1, by + 1, 'o'); put(bx + 1, by + 1, 'o'); put(bx, by + 2, 'o');
   }
-  put(hx - 1, hy + 4, 'm'); put(hx, hy + 4, 'm');
-  if (!P.letter) { put(hx - 1, hy + 5, 'o'); put(hx, hy + 5, 'o'); put(hx - 2, hy + 6, 'o'); put(hx + 1, hy + 6, 'o'); }
-  put(hx - 8, hy + 4, 'p'); put(hx - 7, hy + 4, 'p'); put(hx + 6, hy + 4, 'p'); put(hx + 7, hy + 4, 'p');
-  // bell
-  const bx = Math.round(22 + P.hx * .5);
-  put(bx - 1, 27, 'o'); put(bx, 27, 'a'); put(bx + 1, 27, 'o'); put(bx, 28, 'o');
 
-  if (P.letter) {                               // envelope in the mouth
-    for (let y = hy + 4; y <= hy + 11; y++) for (let x = hx - 6; x <= hx + 6; x++) {
-      const edge = y === hy + 4 || y === hy + 11 || x === hx - 6 || x === hx + 6;
-      const flap = y - (hy + 4) === Math.abs(x - hx) * .5 | 0;
-      put(x, y, edge || (flap && y < hy + 8) ? 'o' : 'w');
-    }
-    put(hx, hy + 8, 'a'); put(hx - 1, hy + 8, 'a'); put(hx, hy + 9, 'a'); put(hx - 1, hy + 9, 'a');
+  // face, in the head's own frame so it turns with the head
+  for (const [ex, ey] of [[-7, -2], [4, -2]]) {
+    const eye = {
+      open:  ['hee', 'eee', 'eee', 'eee'],
+      wide:  ['hee', 'eee', 'eee', 'eee', 'eee'],
+      half:  ['ooo', 'eee', 'eee'],
+      happy: ['.o.', 'o.o'],
+      shut:  ['o.o', '.o.'],
+    }[P.eyes];
+    const drop = P.eyes === 'half' ? 1 : P.eyes === 'happy' || P.eyes === 'shut' ? 2 : 0;
+    const sx = (P.eyes === 'open' || P.eyes === 'wide') && P.look > .5 ? 1 : 0;   // the eyes follow where it looks
+    eye.forEach((row, j) => [...row].forEach((ch, k) => { if (ch !== '.') putL(ex + k + sx, ey + j + drop - (P.up ? 1 : 0), ch); }));
   }
-  if (P.sparkle) { const sx = hx + 12, sy = hy - 11; put(sx, sy - 1, 'a'); put(sx - 1, sy, 'a'); put(sx, sy, 'a'); put(sx + 1, sy, 'a'); put(sx, sy + 1, 'a'); }
-  if (P.sleep) {                                 // little z's drifting up
-    const k = Math.floor(t * 1.5) % 3;
-    for (let j = 0; j <= k; j++) {
-      const zx = hx + 9 + j * 3, zy = hy - 9 - j * 4;
-      put(zx, zy, 'l'); put(zx + 1, zy, 'l'); put(zx + 1, zy + 1, 'l'); put(zx, zy + 2, 'l'); put(zx + 1, zy + 2, 'l');
+  putL(10.5, 4, 'm'); putL(11.5, 4, 'm');                                     // nose
+  putL(10.5, 5, 'o'); putL(11.5, 5, 'o'); putL(9.5, 6, 'o'); putL(12.5, 6, 'o');   // mouth
+  putL(-11, 4.5, 'p'); putL(-10, 4.5, 'p'); putL(6, 4.5, 'p'); putL(7, 4.5, 'p');   // blush
+  if (P.tongue) { putL(12.5, 6, 'p'); putL(13.5, 6, 'p'); putL(13.5, 7, 'p'); }
+  if (P.yawn > .05) {
+    const h = 1 + 3 * P.yawn;
+    for (let a = -1.8; a <= 1.8; a += .35) for (let b = 0; b <= h + 1; b += .35) {
+      const r2 = (a / 2) ** 2 + ((b - h / 2) / (h / 2 + .4)) ** 2;
+      if (r2 <= 1.5) putL(11 + a, 5 + b, r2 <= .6 ? 'p' : 'o');
     }
   }
-  if (P.whisper) {                               // the poster whispering into its ear
-    const k = Math.floor(t * 3) % 3;
+  if (P.marks) {                                                           // the phone is here: a sparkle by its ear
+    const [sx, sy] = W(20, -17);
+    put(sx, sy - 1, 'a'); put(sx - 1, sy, 'a'); put(sx, sy, 'a'); put(sx + 1, sy, 'a'); put(sx, sy + 1, 'a');
+  }
+  if (P.whisper) {                                                         // this screen whispering into its ear
+    const k = Math.floor(t * 3) % 4;
     for (let j = 0; j < 3; j++) {
-      if (j > k) continue;
-      const ax = hx + 13 + j * 3, ay = hy - 6 - j;
-      put(ax, ay - 1, 'c'); put(ax - 1, ay, 'c'); put(ax - 1, ay + 1, 'c'); put(ax, ay + 2, 'c');
+      if (j >= k) continue;
+      const ax = hc[0] + 18 + j * 2, ay = hc[1] - 6, r = 1 + j;
+      for (let q = -r; q <= r; q++) put(ax - (r - Math.abs(q)) * .8, ay + q, 'c');
+    }
+  }
+  if (P.zs) {                                                              // z's drifting up off the sleeper
+    const k = Math.floor(t * 1.2) % 4, glyph = [[0, 0], [1, 0], [2, 0], [1, 1], [0, 2], [1, 2], [2, 2]];
+    for (let j = 0; j < k; j++) {
+      const zx = hc[0] + 6 + j * 3, zy = hc[1] - 22 - j * 5;
+      for (const [gx, gy] of glyph) put(zx + gx, zy + gy, 'l');
     }
   }
 
-  catCtx.clearRect(0, 0, G, G);
-  for (let i = 0; i < G * G; i++) if (out[i] && PAL[out[i]]) { catCtx.fillStyle = PAL[out[i]]; catCtx.fillRect(i % G, (i / G) | 0, 1, 1); }
-  return P;
+  catCtx.clearRect(0, 0, G, GH);
+  for (let i = 0; i < G * GH; i++) if (out[i] && PAL[out[i]]) { catCtx.fillStyle = PAL[out[i]]; catCtx.fillRect(i % G, (i / G) | 0, 1, 1); }
 }
 
-let lastTapCycle = -1;
+// Under reduced motion the cat is drawn once, in the pose that says the most: licking a paw, or asleep at the bottom.
+const catStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const STILL_AT = { idle: 2, alert: .2, listen: .2, letter: 4, sleep: 0 };
 function catFrame() {
-  const t = Math.round((performance.now() - catT0) / 100) / 10;   // 10 frames a second, pixel-steady
-  const P = renderCat(pose(catMode, t), t);
-  const cycle = Math.floor(t / 5.2);
-  if (P.tap && cycle !== lastTapCycle && sticker) {
-    lastTapCycle = cycle;
-    sticker.classList.remove('tap'); void sticker.offsetWidth; sticker.classList.add('tap');
-  }
+  const t = catStill ? STILL_AT[catMode] : Math.round((performance.now() - catT0) / 100) / 10;   // 10 frames a second, pixel-steady
+  renderCat(pose(catMode, t), t);
 }
-function setCat(mode) { catMode = mode; catT0 = performance.now(); lastTapCycle = -1; catFrame(); }
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!document.hidden) catFrame(); }, 100);
-setCat('idle');
+function setCat(mode) { if (mode === catMode) return; catMode = mode; catT0 = performance.now(); catFrame(); }
+if (!catStill) setInterval(() => { if (!document.hidden) catFrame(); }, 100);
+catFrame();
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The street: skyline, walkers, foreground, train, rain, drift
