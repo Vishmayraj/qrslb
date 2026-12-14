@@ -134,6 +134,7 @@ BASE_DIR     = Path(__file__).parent.parent
 DESKTOP_HTML = BASE_DIR / "frontend" / "desktop" / "index.html"
 PHONE_HTML   = BASE_DIR / "frontend" / "phone"   / "index.html"
 ABOUT_HTML   = BASE_DIR / "frontend" / "about"   / "index.html"
+WORLD_HTML   = BASE_DIR / "frontend" / "world"   / "index.html"
 STATIC_DIR   = BASE_DIR / "frontend" / "static"
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -151,6 +152,13 @@ async def serve_about():
     if not ABOUT_HTML.exists():
         raise HTTPException(status_code=404, detail="About page not found")
     return HTMLResponse(content=ABOUT_HTML.read_text(encoding="utf-8"))
+
+
+@app.get("/world", response_class=HTMLResponse)
+async def serve_world():
+    if not WORLD_HTML.exists():
+        raise HTTPException(status_code=404, detail="World page not found")
+    return HTMLResponse(content=WORLD_HTML.read_text(encoding="utf-8"))
 
 
 @app.get("/phone", response_class=HTMLResponse)
