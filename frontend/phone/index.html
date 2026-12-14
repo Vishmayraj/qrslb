@@ -59,12 +59,15 @@
 
   .field { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
   .field-row { display: flex; gap: 14px; align-items: center; min-height: 44px; }
-  label { font-size: 14px; letter-spacing: .1em; color: var(--ink-2); }
+  label { white-space: nowrap; font-size: 14px; letter-spacing: .1em; color: var(--ink-2); }
   textarea {
     width: 100%; min-height: 104px; resize: none; border-radius: 0; -webkit-appearance: none;
     background: var(--white); color: var(--ink); border: 3px solid var(--ink);
     font: 16px/1.45 var(--px); padding: 12px 14px; word-break: break-all;
   }
+  .count { align-self: flex-end; margin-top: -2px; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .count.near { color: var(--magenta); }
+  textarea { max-height: 38dvh; overflow: auto; }
   textarea::placeholder { color: #8A8A92; }
   textarea:disabled { border-color: var(--track); background: var(--white); }
   :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
@@ -84,7 +87,7 @@
   .view[hidden] { display: none; }
   .note { font-size: 17px; line-height: 1.4; color: var(--ink-2); max-width: 30ch; transform: rotate(-1deg); }
   .note strong { color: var(--ink); font-weight: 600; }
-  .sent { border: 3px dashed var(--amber); padding: 10px 12px; font-size: 15px; word-break: break-all; transform: rotate(1.5deg); align-self: flex-start; max-width: 100%; }
+  .sent { border: 3px dashed var(--amber); padding: 10px 12px; font-size: 15px; overflow-wrap: anywhere; white-space: pre-wrap; transform: rotate(1.5deg); align-self: flex-start; max-width: 100%; max-height: 32dvh; overflow: auto; }
 
   .links { display: flex; gap: 18px; font-size: 14px; }
   .links a { color: var(--ink-2); text-underline-offset: 3px; padding: 12px 0; }
@@ -103,21 +106,22 @@
     <div class="status" role="status" aria-live="polite"><span class="dot connecting" id="dot"></span><span id="status-text">Waking the cat…</span></div>
     <div class="field">
       <div class="field-row">
-        <label for="link-input">Your link</label>
+        <label for="link-input">A link or a message</label>
         <button class="btn small" id="paste-btn" type="button" hidden>Paste</button>
       </div>
       <div class="perch" id="perch-send"><canvas class="cat" id="cat" width="48" height="48" aria-hidden="true"></canvas></div>
-      <textarea id="link-input" placeholder="https://…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="send" disabled></textarea>
+      <textarea id="link-input" placeholder="https://… or anything you want to say" maxlength="3000" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="enter" disabled></textarea>
+      <span class="count" id="count">0 / 3000</span>
     </div>
-    <button class="btn solid" id="send-btn" type="button" disabled onclick="sendLink()">Whisper the link</button>
+    <button class="btn solid" id="send-btn" type="button" disabled onclick="sendLink()">Whisper it</button>
   </section>
 
   <!-- sent -->
   <section class="view" id="success-view" hidden aria-labelledby="h-done">
-    <h1 id="h-done"><span class="a">The cat</span><span class="b">has</span><em class="small">your link.</em></h1>
+    <h1 id="h-done"><span class="a">The cat</span><span class="b">has</span><em class="small" id="sent-what">your link.</em></h1>
     <div class="perch" id="perch-done"></div>
     <p class="sent" id="sent-url"></p>
-    <p class="note">It's opening on the other screen now. <strong>You can close this tab.</strong></p>
+    <p class="note"><span id="sent-where">It's opening on the other screen now.</span> <strong>You can close this tab.</strong></p>
   </section>
 
   <!-- trouble -->
@@ -177,10 +181,12 @@ function enableInput() {
   if (navigator.clipboard && navigator.clipboard.readText) document.getElementById('paste-btn').hidden = false;
 }
 document.getElementById('link-input').addEventListener('input', (e) => {
+  const n = e.target.value.length, c = document.getElementById('count');
+  c.textContent = `${n} / ${MAX_TEXT}`; c.classList.toggle('near', n > MAX_TEXT - 200);
   if (!document.getElementById('send-btn').disabled) cat.set(e.target.value.trim() ? 'listen' : 'alert');
 });
-document.getElementById('link-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!document.getElementById('send-btn').disabled) sendLink(); }
+document.getElementById('link-input').addEventListener('keydown', (e) => {   // Enter is a new line; Ctrl/⌘+Enter sends
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!document.getElementById('send-btn').disabled) sendLink(); }
 });
 document.getElementById('paste-btn').addEventListener('click', async () => {
   const input = document.getElementById('link-input');
@@ -196,8 +202,11 @@ function showOnly(id) {
   const perch = { 'main-view': 'perch-send', 'success-view': 'perch-done', 'error-view': 'perch-error' }[id];
   document.getElementById(perch).appendChild(document.getElementById('cat'));   // the cat follows you
 }
+let sentKind = 'link';
 function showSuccess() {
   document.getElementById('sent-url').textContent = document.getElementById('link-input').value.trim();
+  document.getElementById('sent-what').textContent = sentKind === 'text' ? 'your message.' : 'your link.';
+  document.getElementById('sent-where').textContent = sentKind === 'text' ? "It's on the other screen now." : "It's opening on the other screen now.";
   showOnly('success-view');
   cat.set('letter');
 }
@@ -213,14 +222,20 @@ function showError(title, desc) {
 // Send link through DataChannel
 // ─────────────────────────────────────────────────────────────────────────────
 
+const MAX_TEXT = 3000;
+// one http(s) address on its own is a link (the other screen opens it); anything else is a message (it shows it)
+function asMessage(raw) {
+  if (/^https?:\/\/\S+$/i.test(raw)) {
+    try { const u = new URL(raw); if (u.protocol === 'http:' || u.protocol === 'https:') return { type: 'link', url: u.href }; } catch (_) {}
+  }
+  return { type: 'text', text: raw };
+}
+
 function sendLink() {
   const raw = document.getElementById('link-input').value.trim();
-
-  // Validate URL
-  if (!/^https?:\/\//i.test(raw)) {
-    setStatus('A link starts with http:// or https://', 'error');
-    return;
-  }
+  if (!raw) { setStatus('Write something first.', 'error'); return; }
+  if (raw.length > MAX_TEXT) { setStatus(`That's over ${MAX_TEXT} characters.`, 'error'); return; }
+  const msg = asMessage(raw);
 
   if (!dc || dc.readyState !== 'open') {
     setStatus('Not connected yet. Try again in a moment.', 'error');
@@ -230,7 +245,8 @@ function sendLink() {
   setStatus('Whispering…', 'sending');
   document.getElementById('send-btn').disabled = true;
 
-  dc.send(JSON.stringify({ type: 'link', url: raw }));
+  sentKind = msg.type;
+  dc.send(JSON.stringify(msg));
 
   // Wait for ack from desktop (handled in dc.onmessage)
 }

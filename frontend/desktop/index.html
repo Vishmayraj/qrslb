@@ -218,6 +218,7 @@
     border: .7cqw dashed var(--amber); padding: 2.4cqw; background: #FFFDF5;
     transform: rotate(2.5deg);
   }
+  #opened-url.text { word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; }
   #success-view .btns { right: 6cqw; top: 74cqw; }
   .note { left: 6cqw; top: 111cqw; width: 88cqw; font-size: 3.4cqw; color: var(--ink-2); }
 
@@ -268,9 +269,10 @@
       <p id="opened-url"></p>
       <div class="btns">
         <button class="btn solid" id="open-btn" onclick="openReceivedLink()">Open link</button>
+        <button class="btn solid" id="copy-btn" onclick="copyReceivedText()" hidden>Copy text</button>
         <button class="btn" onclick="resetSession()">New whisper</button>
       </div>
-      <p class="note">Didn't open? Your browser held it back. Use Open link.</p>
+      <p class="note" id="received-note">Didn't open? Your browser held it back. Use Open link.</p>
     </div>
 
     <canvas class="cat" id="cat" width="48" height="48" aria-hidden="true"></canvas>
@@ -753,20 +755,48 @@ function showQR(url) {
 let receivedUrl = null;
 
 function openReceivedLink() {
-  if (receivedUrl) window.open(receivedUrl, '_blank', 'noopener');
+  if (receivedUrl) window.open(receivedUrl, '_blank', 'noopener,noreferrer');
 }
 
-function showSuccess(url) {
-  receivedUrl = url;
+// What the phone may send. A link must parse as http(s); text is plain and capped. Everything is shown with textContent.
+const MAX_TEXT = 3000;
+function safeLink(raw) {
+  if (typeof raw !== 'string' || raw.length > 2048) return null;
+  try { const u = new URL(raw.trim()); return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : null; }
+  catch (_) { return null; }
+}
+function safeText(raw) {
+  if (typeof raw !== 'string') return null;
+  const t = raw.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, '').trim();
+  return t && t.length <= MAX_TEXT ? t : null;
+}
+let receivedText = null;
+function copyReceivedText() {
+  if (!receivedText || !navigator.clipboard) return;
+  navigator.clipboard.writeText(receivedText).then(() => {
+    const b = document.getElementById('copy-btn'); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy text'; }, 1600);
+  }).catch(() => {});
+}
+
+function showReceived(msg) {
+  const isText = msg.type === 'text';
+  receivedUrl = isText ? null : msg.url;
+  receivedText = isText ? msg.text : null;
   document.getElementById('qr-view').style.display = 'none';
   document.getElementById('success-view').classList.add('show');
-  document.getElementById('opened-url').textContent = url;
+  const box = document.getElementById('opened-url');
+  box.textContent = isText ? msg.text : msg.url;
+  box.classList.toggle('text', isText);
+  document.getElementById('open-btn').hidden = isText;
+  document.getElementById('copy-btn').hidden = !isText || !navigator.clipboard;
+  document.getElementById('received-note').hidden = isText;
   clearInterval(timerInterval);
   timerEl.textContent = '';
   setScene('received');
   setCat('letter');
-  document.getElementById('open-btn').focus();
+  document.getElementById(isText ? 'copy-btn' : 'open-btn').focus();
 }
+function showSuccess(url) { showReceived({ type: 'link', url }); }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // WebRTC
@@ -780,19 +810,29 @@ function createPeerConnection() {
     const dc = e.channel;
 
     dc.onopen = () => {
-      setStatus('Listening. Whisper your link.', 'paired');
+      setStatus('Listening. Whisper a link or a message.', 'paired');
       setScene('connected');
       setCat('listen');
     };
 
     dc.onmessage = (e) => {
       try {
+        if (typeof e.data !== 'string' || e.data.length > 16384) return;   // a message is a few KB at most
         const msg = JSON.parse(e.data);
-        if (msg.type === 'link' && /^https?:\/\//i.test(msg.url)) {
+        if (!msg || document.getElementById('success-view').classList.contains('show')) return;   // one whisper a session
+        if (msg.type === 'link') {
+          const url = safeLink(msg.url);
+          if (!url) return;
           dc.send(JSON.stringify({ type: 'ack' }));
           wsSend({ type: 'done' });
-          window.open(msg.url, '_blank', 'noopener');  // works if browser allows it
-          showSuccess(msg.url);                         // button shown as fallback either way
+          window.open(url, '_blank', 'noopener,noreferrer');  // works if browser allows it
+          showReceived({ type: 'link', url });               // button shown as fallback either way
+        } else if (msg.type === 'text') {
+          const text = safeText(msg.text);
+          if (!text) return;
+          dc.send(JSON.stringify({ type: 'ack' }));
+          wsSend({ type: 'done' });
+          showReceived({ type: 'text', text });
         }
       } catch (_) {}
     };
@@ -932,6 +972,7 @@ function resetSession() {
 
   // Reset UI
   document.getElementById('success-view').classList.remove('show');
+  receivedUrl = null; receivedText = null;
   document.getElementById('qr-view').style.display = '';
   document.getElementById('spinner').classList.remove('hidden');
   document.getElementById('qrcode').classList.add('hidden');
