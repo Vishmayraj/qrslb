@@ -244,7 +244,6 @@
 
 <!-- ═════════════ the poster (the app) ═════════════ -->
 <div class="lens" id="lens" aria-hidden="true"><div class="lens-body" id="lens-body"><div class="lens-view" id="lens-view"></div></div><p class="lens-en" id="lens-en"></p></div>
-<link rel="preload" as="image" href="/static/street_en.webp" />
 <p class="sr" id="lens-say" aria-live="polite"></p>
 <div class="hang" id="hang">
   <main class="board" id="board">
@@ -449,7 +448,7 @@ function catFrame() {
   }
 }
 function setCat(mode) { catMode = mode; catT0 = performance.now(); lastTapCycle = -1; catFrame(); }
-if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(catFrame, 100);
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!document.hidden) catFrame(); }, 100);
 setCat('idle');
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -616,6 +615,7 @@ async function streetLife() {
   for (let i = 0; walkers.length; i++) {                    // one at a time, never two together
     if (i % walkers.length === 0) walkers.sort(() => Math.random() - .5);
     const w = walkers[i % walkers.length];
+    while (document.hidden) await wait(1500);              // nobody walks by an empty room
     if (!w.blob) {                                         // fetched the first time they are due, then kept
       w.blob = await fetch(w.src).then(r => r.ok ? r.blob() : null).catch(() => null);
       if (!w.blob) { walkers.splice(walkers.indexOf(w), 1); i--; continue; }
@@ -645,6 +645,8 @@ async function overhead(list) {                           // the Bureau's patrol
   }
 }
 streetLife();
+// the English street is only for the glass: fetch it once the page has settled, not with it
+(window.requestIdleCallback || ((f) => setTimeout(f, 2500)))(() => { new Image().src = EN_PLATE; }, { timeout: 6000 });
 
 fitPoster();
 addEventListener('resize', fitPoster);
@@ -652,33 +654,53 @@ fetch('/static/board_quad.json').then(r => r.ok ? r.json() : null).then(j => { i
 
 (function rain() {
   const cv = document.getElementById('rain'), ctx = cv.getContext('2d');
-  let drops = [], W, H;
+  // drops fall in four bands of strength, one stroke per band; speed is per second, not per screen refresh
+  const BANDS = [.1, .16, .23, .3];
+  let bands = [], W, H, last = 0, running = false;
   function size() {
     W = cv.width = innerWidth; H = cv.height = innerHeight;
-    drops = Array.from({ length: Math.round(W * H / 9000) }, () => ({
-      x: Math.random() * W, y: Math.random() * H, l: 8 + Math.random() * 18, v: 9 + Math.random() * 9, a: .08 + Math.random() * .22,
-    }));
+    bands = BANDS.map(() => []);
+    for (let i = Math.round(W * H / 9000); i--;) {
+      bands[i % BANDS.length].push({ x: Math.random() * W, y: Math.random() * H, l: 8 + Math.random() * 18, v: 540 + Math.random() * 540 });
+    }
+    if (!running) draw(0);
   }
-  function frame() {
+  function draw(dt) {
     ctx.clearRect(0, 0, W, H);
     ctx.lineWidth = 1;
-    for (const d of drops) {
-      ctx.strokeStyle = `rgba(190,205,255,${d.a})`;
-      ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * .18, d.y + d.l); ctx.stroke();
-      if (!reduceMotion) { d.y += d.v; d.x -= d.v * .18; if (d.y > H) { d.y = -20; d.x = Math.random() * W * 1.1; } }
-    }
-    if (!reduceMotion && !document.hidden) requestAnimationFrame(frame);
+    bands.forEach((band, b) => {
+      ctx.strokeStyle = `rgba(190,205,255,${BANDS[b]})`;
+      ctx.beginPath();
+      for (const d of band) {
+        if (dt) { d.y += d.v * dt; d.x -= d.v * dt * .18; if (d.y > H) { d.y = -20; d.x = Math.random() * W * 1.1; } }
+        ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * .18, d.y + d.l);
+      }
+      ctx.stroke();
+    });
   }
-  size(); frame();
+  function frame(t) {
+    if (document.hidden) { running = false; return; }
+    draw(last ? Math.min(.05, (t - last) / 1000) : 0); last = t;
+    requestAnimationFrame(frame);
+  }
+  function start() { if (!running && !reduceMotion && !document.hidden) { running = true; last = 0; requestAnimationFrame(frame); } }
+  size(); start();
   addEventListener('resize', size);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !reduceMotion) frame(); });
+  document.addEventListener('visibilitychange', start);
 })();
 
-if (!reduceMotion) {
+if (!reduceMotion) {                                         // the street drifts with the pointer, at most once a frame
+  let px = 0, py = 0, queued = false;
   addEventListener('pointermove', (e) => {
-    document.documentElement.style.setProperty('--mx', ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
-    document.documentElement.style.setProperty('--my', ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
-  });
+    px = e.clientX; py = e.clientY;
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      document.documentElement.style.setProperty('--mx', ((px / innerWidth) * 2 - 1).toFixed(3));
+      document.documentElement.style.setProperty('--my', ((py / innerHeight) * 2 - 1).toFixed(3));
+    });
+  }, { passive: true });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -943,6 +965,11 @@ function newKey() {
 async function initSession() {
   try {
     const res  = await fetch('/session', { method: 'POST' });
+    if (res.status === 429 || res.status === 503) {
+      setStatus('Too many posters at once. Try again in a minute.', 'error');
+      showRetry(true);
+      return;
+    }
     if (!res.ok) throw new Error('session ' + res.status);
     const data = await res.json();
 

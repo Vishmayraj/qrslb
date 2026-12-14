@@ -1,3 +1,6 @@
 fastapi==0.168.0
 uvicorn[standard]==0.56.0
 httpx==0.29.0
+# pulled in by fastapi and uvicorn; pinned so a deploy never picks up an unreviewed release
+starlette==1.10.0
+h11==0.16.0

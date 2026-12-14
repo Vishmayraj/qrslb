@@ -101,12 +101,17 @@ Sessions are single-use. Once `done` is received the session is destroyed server
 
 ## Security
 
-- **Session ID validation** — regex `^[0-9a-f]{8}$` on every route. Path traversal and injection rejected before touching state.
-- **URL scheme validation** — only `http://` and `https://` accepted. Blocks `javascript:`, `data:`, `file:` XSS vectors.
-- **Single-use sessions** — destroyed immediately after transfer completes.
-- **CORS lockdown** — requests only accepted from the app's own origin (`ALLOWED_ORIGIN` env var).
-- **API docs disabled** — `/docs`, `/redoc`, `/openapi.json` all return 404 in production.
-- **Credentials in env vars** — `METERED_API_KEY` never appears in frontend HTML. Frontend fetches a `/ice-config` endpoint which proxies credentials server-side.
+- **Only the phone that scanned the QR can whisper.** The QR carries a random key in its `#fragment`, which browsers never send to the server. The phone sends it back inside the encrypted DataChannel, and the desktop ignores any message without it. A link is never opened without the desktop asking.
+- **One desktop and one phone per session, ever.** A role that has joined can't be taken over, even after it disconnects.
+- **Session IDs** are 128-bit (`secrets.token_hex(16)`), checked by the regex `^[0-9a-f]{32}$` on every route before any state is touched. At most 5000 sessions are live at once.
+- **Received content is checked on the desktop.** Links must be `http://` or `https://` (no `javascript:`, `data:` or `file:`), up to 2048 characters. Text is plain, up to 3000 characters, with control and bidi characters removed. It is shown with `textContent` only and copied only on a click. DataChannel frames over 16 KB are dropped.
+- **WebSocket limits:** same-origin only; per-role message types (only the desktop can end a session); JSON objects only; 80 messages per 10 s; 64 KB frames (`--ws-max-size` in render.yaml).
+- **Rate limits per address:** 12 new sessions a minute, 30 session checks a minute, and 10 `/ice-config` calls a minute.
+- **TURN credentials** go only to a live session, twice per session. `METERED_API_KEY` stays in Render env vars and is never logged.
+- **Headers:** a Content-Security-Policy, `Referrer-Policy: no-referrer`, `nosniff`, and `X-Frame-Options: DENY`.
+- **Single-use sessions:** destroyed as soon as the transfer completes. `/health` reports status only.
+- **CORS lockdown:** requests are accepted only from the app's own origin (`ALLOWED_ORIGIN`, defaulting to the Render URL).
+- **API docs disabled:** `/docs`, `/redoc` and `/openapi.json` return 404 in production.
 - **WebRTC payload opacity** — the signaling server relays `offer`, `answer`, and `ice` messages opaquely. The actual link travels over the DataChannel directly between browsers.
 
 ---
@@ -123,7 +128,7 @@ The server sleeps after 15 minutes of inactivity. UptimeRobot pings `/health` ev
 If `METERED_API_KEY` is not set, the app falls back to Google STUN only. This works for same-network usage but will fail for devices on different NATs (e.g. phone on mobile data, desktop on campus WiFi). TURN is required for reliable cross-network operation.
 
 ### TURN bandwidth
-URL-only transfers use negligible TURN bandwidth (~1 KB per session). The Metered free tier (500 MB/month) is effectively unlimited for this use case. Upgrading to the 20 GB free tier is available if usage scales.
+A transfer uses negligible TURN bandwidth: a link or up to 3000 characters of text, a few KB per session. The Metered free tier (500 MB/month) is effectively unlimited for this use case. Upgrading to the 20 GB free tier is available if usage scales.
 
 ---
 
