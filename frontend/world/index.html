@@ -32,6 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet" />
+<script>document.documentElement.classList.add('js')</script>
 <style>
   /* The street: the story behind the poster. The About page's sheet, set for reading. */
   :root {
@@ -92,11 +93,51 @@
   ul.notice li b { color: var(--ink); }
   code { font-family: var(--px); background: #F3F3F6; padding: 0 4px; }
   .end { margin-top: 26px; color: var(--ink-2); }
+
+  /* motion (sheet.js): the title drops in, sections step in, the colour squares blink on */
+  .js h1 .ch { display: inline-block; white-space: pre; opacity: 0; transform: translateY(-.4em); animation: drop .42s steps(4) forwards; animation-delay: calc(var(--i) * 42ms + 120ms); }
+  @keyframes drop { to { opacity: 1; transform: none; } }
+  .js main section { opacity: 0; transform: translateY(16px); }
+  .js main section.in { animation: stepin .5s steps(5) forwards; }
+  @keyframes stepin { to { opacity: 1; transform: none; } }
+  .js section.in h2 i { animation: blinkon .8s steps(1); }
+  @keyframes blinkon { 0%, 50% { opacity: 0; } 25%, 75%, 100% { opacity: 1; } }
+  a { transition: color .15s steps(2); }
+  .cat { transition: transform .2s steps(3); }
+  header:hover .cat { transform: translateY(-4px); }
+  @media (prefers-reduced-motion: reduce) {
+    .js h1 .ch, .js main section, .js main section.in, .js section.in h2 i { opacity: 1; transform: none; animation: none; }
+    header:hover .cat { transform: none; }
+  }
+
+  /* the street, panning slowly behind the rain (full bleed: the page clips the scrollbar's share) */
+  html { overflow-x: clip; }
+  .band { position: relative; height: clamp(220px, 38vh, 380px); margin: 26px calc(50% - 50vw) 0; overflow: hidden; background: #0B0E16; border-bottom: 4px solid var(--ink); }
+  .band img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; animation: pan 40s ease-in-out infinite alternate; }
+  @keyframes pan { to { object-position: 50% 78%; } }
+  .band canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  /* the years: the line draws down as they arrive */
+  .years { position: relative; padding-left: 4px; }
+  .years::before { content: ""; position: absolute; left: 3.15em; top: 6px; bottom: 6px; width: 3px; background: var(--rule); transform-origin: top; transform: scaleY(0); transition: transform 1.6s steps(12); }
+  section.in .years::before, :not(.js) .years::before { transform: scaleY(1); }
+  .js .years li { opacity: 0; }
+  section.in .years li { animation: stepin .4s steps(4) forwards; animation-delay: calc(var(--n) * 160ms + 200ms); }
+  /* the message on the poster: typed, held, forgotten */
+  .note { min-height: 2.9em; transition: opacity .8s steps(6); }
+  .note.typing::after { content: ""; display: inline-block; width: .55em; height: 1em; margin-left: 2px; vertical-align: -.12em; background: var(--ink); animation: caret .8s steps(1) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
+  .note.gone { opacity: 0; }
+  .note.quiet { color: var(--ink-2); }
+  .again { font: inherit; font-size: 15px; background: none; border: 0; padding: 0; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; margin: -10px 0 18px; }
+  .again:hover { color: var(--magenta); }
+  @media (prefers-reduced-motion: reduce) { .band img { animation: none; } .js .years li { opacity: 1; } section.in .years li { animation: none; } .years::before { transform: none; transition: none; } }
 </style>
 </head>
 <body>
 <main class="sheet">
   <p class="top"><span>QRSLB</span><a href="/">back to the poster</a></p>
+
+  <div class="band" aria-hidden="true"><img src="/static/og.jpg" alt="" decoding="async" /><canvas></canvas></div>
 
   <header>
     <h1><span class="l1">The</span><em>street.</em></h1>
@@ -110,11 +151,11 @@
   <section>
     <h2><i style="background:var(--ink)"></i>How it came to this</h2>
     <ol class="years">
-      <li><b>2029</b><p>After two summers of rolling blackouts and an autumn crush at Shinjuku Station, the city forms the Bureau of Civic Safety. Its first promise is modest: dry pavements, working streetlamps and faster ambulances. Annei Electric wins the contract to fit home speakers in public housing, telling residents that a house which listens is a house that cares.</p></li>
-      <li><b>2031</b><p>Wako Telecom buys the last independent regional carriers and shuts down the old radio masts in a single weekend. Pre-Wako handsets turn into bricks worth ¥500 behind the pawnshop grille. Every new phone is tied to a citizen number, and Wako prints the same assurance on every bill: every call is heard, and every word is kept for your safety.</p></li>
-      <li><b>2033</b><p>Midori Transit replaces the late bus routes with automated pods whose destinations are already decided before boarding. Weeks later, the Tonari reporting service appears on every Wako screen, encouraging neighbours to keep an eye on one another. The large screen goes up at the end of the lane, counting daily violations beside the weather.</p></li>
-      <li><b>2035</b><p>The limit on public gatherings drops from eight to three. Karaoke rooms, mahjong parlours and the fortune teller are shut behind red 営業停止 notices for unauthorised gathering or incitement of anxiety. When small cat stamps begin appearing on station pillars, every shop with a cat in its name is closed in one wet week: Café Cat, Night Cat, The Cat House and NEKO.</p></li>
-      <li><b>2037</b><p>Curfew is set from 23:00 to 05:00. Hikari Dairy and Kōfuku Pharma take over the remaining light boxes, while vending machines gain red stickers warning that cash use is recorded. One rainy Tuesday in November, Annei Advertising slot 207 goes dark for maintenance. By morning, white paper covers the glass.</p></li>
+      <li style="--n:0"><b>2029</b><p>After two summers of rolling blackouts and an autumn crush at Shinjuku Station, the city forms the Bureau of Civic Safety. Its first promise is modest: dry pavements, working streetlamps and faster ambulances. Annei Electric wins the contract to fit home speakers in public housing, telling residents that a house which listens is a house that cares.</p></li>
+      <li style="--n:1"><b>2031</b><p>Wako Telecom buys the last independent regional carriers and shuts down the old radio masts in a single weekend. Pre-Wako handsets turn into bricks worth ¥500 behind the pawnshop grille. Every new phone is tied to a citizen number, and Wako prints the same assurance on every bill: every call is heard, and every word is kept for your safety.</p></li>
+      <li style="--n:2"><b>2033</b><p>Midori Transit replaces the late bus routes with automated pods whose destinations are already decided before boarding. Weeks later, the Tonari reporting service appears on every Wako screen, encouraging neighbours to keep an eye on one another. The large screen goes up at the end of the lane, counting daily violations beside the weather.</p></li>
+      <li style="--n:3"><b>2035</b><p>The limit on public gatherings drops from eight to three. Karaoke rooms, mahjong parlours and the fortune teller are shut behind red 営業停止 notices for unauthorised gathering or incitement of anxiety. When small cat stamps begin appearing on station pillars, every shop with a cat in its name is closed in one wet week: Café Cat, Night Cat, The Cat House and NEKO.</p></li>
+      <li style="--n:4"><b>2037</b><p>Curfew is set from 23:00 to 05:00. Hikari Dairy and Kōfuku Pharma take over the remaining light boxes, while vending machines gain red stickers warning that cash use is recorded. One rainy Tuesday in November, Annei Advertising slot 207 goes dark for maintenance. By morning, white paper covers the glass.</p></li>
     </ol>
   </section>
 
@@ -173,9 +214,6 @@
   <a class="back" href="/">← back to the poster</a>
 </main>
 <script src="/static/cat.js"></script>
-<script>
-  const cat = window.makeCat && makeCat(document.getElementById('cat'));
-  if (cat) cat.set('sleep');
-</script>
+<script src="/static/sheet.js"></script>
 </body>
 </html>

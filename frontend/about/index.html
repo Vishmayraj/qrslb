@@ -32,6 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet" />
+<script>document.documentElement.classList.add('js')</script>
 <style>
   /* About: the back of the poster. The same white sheet, the same three accents. */
   :root {
@@ -76,6 +77,36 @@
   .small p, .small li { font-size: 15px; color: var(--ink-2); }
   .back { display: inline-block; margin-top: 34px; font-size: 18px; }
   @media (max-width: 520px) { .cat { width: 96px; height: 96px; bottom: -10px; } p, li { font-size: 17px; } }
+
+  /* motion (sheet.js): the title drops in, sections step in, the colour squares blink on */
+  .js h1 .ch { display: inline-block; white-space: pre; opacity: 0; transform: translateY(-.4em); animation: drop .42s steps(4) forwards; animation-delay: calc(var(--i) * 42ms + 120ms); }
+  @keyframes drop { to { opacity: 1; transform: none; } }
+  .js main section { opacity: 0; transform: translateY(16px); }
+  .js main section.in { animation: stepin .5s steps(5) forwards; }
+  @keyframes stepin { to { opacity: 1; transform: none; } }
+  .js section.in h2 i { animation: blinkon .8s steps(1); }
+  @keyframes blinkon { 0%, 50% { opacity: 0; } 25%, 75%, 100% { opacity: 1; } }
+  a { transition: color .15s steps(2); }
+  .cat { transition: transform .2s steps(3); }
+  header:hover .cat { transform: translateY(-4px); }
+  @media (prefers-reduced-motion: reduce) {
+    .js h1 .ch, .js main section, .js main section.in, .js section.in h2 i { opacity: 1; transform: none; animation: none; }
+    header:hover .cat { transform: none; }
+  }
+
+  /* How it works: the cat carries an envelope from the phone to the screen */
+  .relay { position: relative; height: 96px; margin: 6px 0 22px; max-width: 520px; }
+  .relay .dev { position: absolute; bottom: 8px; width: 44px; height: 72px; border: 4px solid var(--magenta); background: var(--white); }
+  .relay .dev::after { content: ""; position: absolute; left: 50%; bottom: 4px; width: 10px; height: 4px; margin-left: -5px; background: var(--magenta); }
+  .relay .dev.phone { left: 0; }
+  .relay .dev.screen { right: 0; width: 104px; height: 66px; bottom: 22px; border-color: var(--cyan); }
+  .relay .dev.screen::after { bottom: -18px; width: 28px; height: 14px; margin-left: -14px; background: var(--cyan); }
+  .relay .path { position: absolute; left: 56px; right: 116px; bottom: 30px; border-top: 4px dashed var(--amber); }
+  .relay canvas { position: absolute; left: 40px; bottom: 10px; width: 72px; height: 72px; image-rendering: pixelated; }
+  .relay.run canvas { animation: carry 4.2s steps(28) infinite; }
+  @keyframes carry { 0% { transform: translateX(0); opacity: 0; } 8% { opacity: 1; } 78% { transform: translateX(var(--far, 300px)); opacity: 1; } 90%, 100% { transform: translateX(var(--far, 300px)); opacity: 0; } }
+  @media (max-width: 520px) { .relay { --far: 180px; } }
+  @media (prefers-reduced-motion: reduce) { .relay.run canvas { animation: none; transform: translateX(calc(var(--far, 300px) / 2)); } }
 </style>
 </head>
 <body>
@@ -94,6 +125,7 @@
 
   <section>
     <h2><i style="background:var(--ink)"></i>How it works</h2>
+    <div class="relay" aria-hidden="true"><i class="dev phone"></i><i class="path"></i><i class="dev screen"></i><canvas width="48" height="48"></canvas></div>
     <ol>
       <li><span>The poster on <span class="c">the computer</span> shows a QR code.</span></li>
       <li><span>Scan it with <span class="m">your phone</span>, then paste a link or type a note, up to 3000 characters.</span></li>
@@ -144,9 +176,6 @@
   <a class="back" href="/">← back to the poster</a>
 </main>
 <script src="/static/cat.js"></script>
-<script>
-  const cat = window.makeCat && makeCat(document.getElementById('cat'));
-  if (cat) cat.set('sleep');
-</script>
+<script src="/static/sheet.js"></script>
 </body>
 </html>

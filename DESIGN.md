@@ -226,3 +226,7 @@ It hangs on a string from the oden stall's roof and glints once every 14 seconds
 ### The received poster
 
 Top to bottom: the heading ("The cat brought you something."), then one wide dashed amber box with the start of what came (two lines at most, cut with an ellipsis), then a row of small buttons (Open link or Copy text, and New whisper). The sleeping cat fills the lower half. A footer runs along the bottom of the poster in every state: one plain line ("Nothing you send is kept, not even by the cat.") with the about and source links on the right.
+
+### The paper pages (About, The street)
+
+Motion lives in `/static/sheet.js`, in pixel steps (`steps()`), and is decoration only: with no JavaScript or under reduced motion every word is simply there. The title drops in letter by letter, sections step in once as they come into view, heading squares blink on, and the header cat wakes under the pointer and carries a letter when tapped. About: the small cat carries an envelope from a pink phone to a cyan screen along a dashed amber line. The street: a full-bleed band of the real street and poster (`og.jpg`) pans slowly under rain; the timeline line draws down through the years; the night's message is typed onto a dashed amber note, held seven seconds, then forgotten, with "read it again".
