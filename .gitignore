@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local env / secrets
+.env
+.env.*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Raw art sources, downloads and renders (large; only rendered layers ship). The scripts that make them are kept.
+art/*
+!art/scripts/
+art/scripts/__pycache__/
+
+# Old copies kept while building the street
+art/scripts/build_street_v*.py

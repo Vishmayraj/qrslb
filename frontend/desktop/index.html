@@ -3,333 +3,682 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>QR Link Bridge</title>
+<title>QRSLB · Whisper to the cat</title>
+<meta name="description" content="Scan the poster, whisper a link from your phone, and it opens on this screen. Peer to peer. Nothing stored." />
+<meta name="theme-color" content="#05070D" />
 <script defer src="https://cloud.umami.is/script.js" data-website-id="a8a1eda2-9dc0-4e1e-bfbe-a8b84d06df37"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet" />
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
-
   :root {
-    --bg:        #0a0a0a;
-    --surface:   #111111;
-    --border:    #222222;
-    --accent:    #c8f135;
-    --accent-dim:#8aaa1f;
-    --text:      #f0f0f0;
-    --muted:     #555555;
-    --danger:    #ff4444;
+    --white:  #FFFFFF;
+    --ink:    #0B0B0F;
+    --ink-2:  #4A4A52;
+    --cyan:   #00B8E6;   /* this screen */
+    --magenta:#F0287A;   /* the phone   */
+    --amber:  #FFB000;   /* the link, the time left */
+    --night:  #05070D;
+    --px: 4px;           /* one billboard pixel */
+    --mx: 0; --my: 0;    /* pointer drift, -1..1 */
   }
 
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
   body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Syne', sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    background: var(--night);
+    color: var(--ink);
+    font-family: 'Pixelify Sans', 'DotGothic16', ui-monospace, monospace;
     overflow: hidden;
+    -webkit-font-smoothing: none;
   }
+  ::selection { background: var(--amber); color: var(--ink); }
 
-  /* ── background grid ── */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image:
-      linear-gradient(var(--border) 1px, transparent 1px),
-      linear-gradient(90deg, var(--border) 1px, transparent 1px);
-    background-size: 48px 48px;
-    opacity: 0.4;
-    pointer-events: none;
+  /* ───────────────────────── the street (a rendered plate) ───────────────────────── */
+
+  .world {
+    position: fixed; inset: -16px;
+    transform: translate3d(calc(var(--mx) * -10px), calc(var(--my) * -6px), 0);
+    transition: transform 1.2s cubic-bezier(.16, 1, .3, 1);
   }
-
-  /* ── corner accent ── */
-  body::after {
-    content: '';
-    position: fixed;
-    top: -120px; right: -120px;
-    width: 400px; height: 400px;
-    background: radial-gradient(circle, #c8f13520 0%, transparent 70%);
-    pointer-events: none;
+  .plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* each flicker group's own light, added on top of the steady street; its glow on the wet road flickers with it */
+  .glow {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+    mix-blend-mode: plus-lighter; pointer-events: none;
   }
-
-  /* ── card ── */
-  .card {
-    position: relative;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 48px 56px;
-    width: 420px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 32px;
-    animation: fadeUp 0.5s ease both;
+  .g1 { animation: blink2 11.3s steps(1) infinite; }
+  .g2 { animation: stutter 9.7s steps(1) infinite 1.2s; }
+  .g3 { animation: buzz 11.7s steps(1) infinite 3s; }
+  @keyframes blink2  { 0%, 86%, 88.5%, 91%, 100% { opacity: 1; } 87%, 90% { opacity: .06; } }
+  @keyframes stutter { 0%, 40%, 100% { opacity: 1; } 41% { opacity: .1; } 42% { opacity: .9; } 43% { opacity: .05; } 46% { opacity: .7; } 47% { opacity: .1; } 52% { opacity: 1; }
+                       70% { opacity: .85; } 71% { opacity: 1; } }
+  @keyframes buzz    { 0% { opacity: 1; } 20% { opacity: .82; } 21% { opacity: 1; } 55% { opacity: .9; } 56% { opacity: 1; }
+                       80%, 83% { opacity: 0; } 84% { opacity: .6; } 85% { opacity: 0; } 86% { opacity: 1; } }
+  /* the magnifying glass on its ledge: a button over the rendered glass; it glints now and then */
+  .glass-spot {
+    position: absolute; z-index: 2; min-width: 44px; min-height: 44px; transform: translate(-50%, -50%);
+    background: none; border: 0; padding: 0; cursor: pointer; border-radius: 50%;
   }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(24px); }
-    to   { opacity: 1; transform: translateY(0); }
+  .glass-spot[hidden] { display: none; }
+  .glass-spot::after {
+    content: ""; position: absolute; left: 50%; top: 40%; width: 6px; height: 6px; margin: -3px; border-radius: 50%;
+    background: #FFF6DE; box-shadow: 0 0 6px 2px rgba(255,236,190,.8); opacity: 0;
+    animation: glint 14s ease-out infinite 6s;
   }
-
-  /* corner brackets */
-  .card::before, .card::after {
-    content: '';
-    position: absolute;
-    width: 16px; height: 16px;
-    border-color: var(--accent);
-    border-style: solid;
+  @keyframes glint { 0%, 96%, 100% { opacity: 0; transform: scale(.4); } 97.5% { opacity: 1; transform: scale(1.4); } }
+  .glass-spot:focus-visible { outline: 2px solid #FFF6DE; outline-offset: 4px; }
+  body.holding .world, body.holding .world * { cursor: none; }
+  .lens {
+    position: fixed; z-index: 20; left: 0; top: 0; width: 190px; height: 190px; margin: -95px 0 0 -95px;
+    pointer-events: none; display: none;
   }
-  .card::before { top: -1px; left: -1px;  border-width: 2px 0 0 2px; }
-  .card::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
-
-  /* ── header ── */
-  .header {
-    text-align: center;
-    width: 100%;
+  body.holding .lens { display: block; }
+  .lens-view {
+    position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+    background-repeat: no-repeat; background-color: #07080C;
+    border: 9px solid #B8873A;
+    box-shadow: inset 0 0 0 2px #E8C47A, inset 0 0 28px rgba(0,0,0,.45), 0 0 0 2px #5A3D12, 0 14px 30px rgba(0,0,0,.55);
   }
-
-  .logo {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.2em;
-    color: var(--accent);
-    text-transform: uppercase;
-    margin-bottom: 10px;
+  .lens-view::after {      /* a curve of light on the glass */
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(70% 50% at 30% 18%, rgba(255,255,255,.22), transparent 60%);
   }
-
-  h1 {
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+  .lens.over-poster .lens-view { background-image: none !important; background-color: transparent; }
+  .lens-body::after {      /* the handle */
+    content: ""; position: absolute; left: 150px; top: 150px; width: 26px; height: 92px; border-radius: 10px;
+    background: linear-gradient(90deg, #2A140A, #5A2E16 45%, #2A140A); transform: rotate(-45deg); transform-origin: 50% 0;
+    box-shadow: 0 -10px 0 -4px #B8873A;
   }
+  .lens-en { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
+  .lens-body { position: absolute; inset: 0; transform-origin: 50% 50%; }
+  /* the street's life: passers-by, one at a time, and the cats; rendered layers placed on the plate */
+  .life { position: absolute; display: block; pointer-events: none; }
+  .life.walker { opacity: 0; transition: opacity .6s ease; }
+  .life.walker.on { opacity: 1; }
+  .life.glass-on { transition: opacity .15s; }
+  .world.glass-taken .life.glass-on { opacity: 0; }       /* in your hand now: only the string is left */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  h1 span { color: var(--accent); }
+  canvas.rain { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 
-  /* ── QR wrapper ── */
-  .qr-wrap {
-    position: relative;
-    width: 220px;
-    height: 220px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  /* ───────────────────────── the poster (hangs off a building) ───────────────────────── */
+
+  /* projected onto the rendered light box by fitPoster(); flat and centred when the street won't fit */
+  .hang {
+    position: absolute; left: 0; top: 0; z-index: 2;
+    width: 440px; transform-origin: 0 0;
   }
-
-  /* corner marks on QR */
-  .qr-wrap::before, .qr-wrap::after,
-  .qr-wrap .br, .qr-wrap .bl {
-    content: '';
-    position: absolute;
-    width: 20px; height: 20px;
-    border-color: var(--accent);
-    border-style: solid;
-    z-index: 2;
+  .hang.flat {
+    position: fixed; left: 50%; top: 50%; width: min(92vw, 64vh); transform: translate(-50%, -50%);
   }
-  .qr-wrap::before { top: 0;    left: 0;   border-width: 2px 0 0 2px; }
-  .qr-wrap::after  { top: 0;    right: 0;  border-width: 2px 2px 0 0; }
-  .qr-wrap .br     { bottom: 0; right: 0;  border-width: 0 2px 2px 0; }
-  .qr-wrap .bl     { bottom: 0; left: 0;   border-width: 0 0 2px 2px; }
+  .hang.flat::before, .hang.flat::after {
+    content: ""; position: absolute; bottom: 100%; width: 4px; height: 60vh;
+    background: linear-gradient(90deg, #06070B, #2A2E38 50%, #06070B);
+  }
+  .hang.flat::before { left: 16%; } .hang.flat::after { right: 16%; }
 
-  #qrcode {
-    border-radius: 2px;
+  .board {
+    position: relative; width: 100%; aspect-ratio: 3 / 4;
+    container-type: inline-size;
+    background: var(--white);
+    box-shadow: 0 0 40px 4px rgba(255,255,255,.22), 0 0 110px 30px rgba(255,244,228,.1);
     overflow: hidden;
+    animation: boxbuzz 13.1s steps(1) infinite 4s;
   }
-
-  #qrcode canvas,
-  #qrcode img {
-    display: block;
-    border-radius: 2px;
+  /* light from the two lamps above, falling off towards the frame, and the diffuser behind the print */
+  .board::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+    background:
+      radial-gradient(60% 34% at 27% -6%, rgba(255,236,206,.30), transparent 70%),
+      radial-gradient(60% 34% at 73% -6%, rgba(255,236,206,.30), transparent 70%),
+      radial-gradient(120% 90% at 50% 40%, transparent 58%, rgba(40,44,60,.16) 100%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.022) 0 1px, transparent 1px 3px);
+    mix-blend-mode: multiply;
   }
+  .hang.flat .board::after { display: none; }
+  @keyframes boxbuzz { 0%, 91%, 93%, 100% { filter: none; } 92% { filter: brightness(.9); } 92.6% { filter: brightness(.97); } }
+  .hang.flat .board { border: 8px solid #15181F; }
+  .board.lighting { animation: lightup 1.4s steps(6); }
+  @keyframes lightup { 0% { filter: brightness(.05); } 40% { filter: brightness(.6); } 55% { filter: brightness(.2); } 100% { filter: none; } }
+  body[data-state="received"] .board { animation: glow 1.6s cubic-bezier(.16,1,.3,1); }
+  @keyframes glow { 0% { box-shadow: 0 0 0 1px #2A2F3A, 0 0 120px 40px rgba(255,176,0,.55); } }
 
-  /* ── status bar ── */
-  .status-bar {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 16px;
-    border: 1px solid var(--border);
-    background: var(--bg);
+  .board > * { position: absolute; }
+  .no { top: 4cqw; right: 4cqw; font-size: 3.2cqw; color: var(--ink-2); writing-mode: vertical-rl; letter-spacing: .1em; }
+
+  .t { left: 6cqw; top: 4cqw; font-weight: 700; line-height: .92; transform: rotate(-4deg); transform-origin: left top; }
+  .t span, .t em { display: block; }
+  .t span:nth-child(1) { font-size: 12cqw; }
+  .t span:nth-child(2) { font-size: 8cqw; margin-left: 17cqw; color: var(--ink-2); font-weight: 500; }
+  .t em { font-style: normal; font-size: 18cqw; color: var(--magenta); margin-left: 2cqw; }
+
+  #qr-view, #success-view { inset: 0; }
+  #qr-view > *, #success-view > * { position: absolute; }
+
+  .sticker {
+    left: 57cqw; top: 36cqw; width: 37cqw; aspect-ratio: 1;
+    background: var(--white); padding: 1.4cqw;
+    outline: .6cqw solid var(--ink); outline-offset: 0;
+    transform: rotate(5deg); display: grid; place-items: center;
   }
-
-  .dot {
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    background: var(--muted);
-    flex-shrink: 0;
-    transition: background 0.4s;
-  }
-
-  .dot.waiting  { background: var(--accent); animation: pulse 1.5s infinite; }
-  .dot.paired   { background: #4fc3f7; animation: pulse 1.5s infinite; }
-  .dot.done     { background: var(--accent); animation: none; }
-  .dot.error    { background: var(--danger); animation: none; }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50%       { opacity: 0.3; }
-  }
-
-  .status-text {
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    color: var(--muted);
-    transition: color 0.4s;
-  }
-
-  .status-text.active { color: var(--text); }
-
-  /* ── timer ── */
-  .timer {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-    letter-spacing: 0.1em;
-  }
-
-  .timer span { color: var(--accent-dim); }
-
-  /* ── success overlay ── */
-  .success {
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-    text-align: center;
-    animation: fadeUp 0.4s ease both;
-  }
-
-  .success.show { display: flex; }
-
-  .checkmark {
-    width: 64px; height: 64px;
-    border-radius: 50%;
-    border: 2px solid var(--accent);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 28px;
-  }
-
-  .success h2 {
-    font-size: 20px;
-    font-weight: 800;
-  }
-
-  .success p {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-  }
-
-  .reset-btn {
-    margin-top: 8px;
-    padding: 10px 28px;
-    background: transparent;
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    font-family: 'Space Mono', monospace;
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    cursor: pointer;
-    transition: background 0.2s, color 0.2s;
-  }
-
-  .reset-btn:hover {
-    background: var(--accent);
-    color: var(--bg);
-  }
-
-  /* ── loading spinner (initial) ── */
-  .spinner {
-    width: 32px; height: 32px;
-    border: 2px solid var(--border);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
+  .sticker.tap { animation: tap .55s steps(5); }
+  @keyframes tap { 0% { transform: rotate(5deg); } 30% { transform: rotate(9deg) translate(.8cqw, -.4cqw); } 60% { transform: rotate(2deg); } 100% { transform: rotate(5deg); } }
+  .tape { position: absolute; width: 11cqw; height: 4cqw; background: rgba(255, 176, 0, .55); }
+  .tape.a { top: -2cqw; left: -3cqw; transform: rotate(-32deg); }
+  .tape.b { bottom: -1.6cqw; right: -3.4cqw; transform: rotate(-28deg); background: rgba(0, 184, 230, .4); }
+  #qrcode, #qrcode img, #qrcode canvas { display: block; width: 100% !important; height: auto !important; image-rendering: pixelated; }
   .hidden { display: none !important; }
+  body[data-state="connected"] .sticker { opacity: .35; }
 
-  /* ── github link ── */
-  .github-link {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--muted);
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-decoration: none;
-    transition: border-color 0.2s, color 0.2s;
-    z-index: 10;
+  .loading { display: grid; grid-template-columns: repeat(3, 3cqw); gap: 2cqw; }
+  .loading i { width: 3cqw; height: 3cqw; background: var(--ink); animation: blink 1s steps(1) infinite; }
+  .loading i:nth-child(2) { animation-delay: .33s; } .loading i:nth-child(3) { animation-delay: .66s; }
+  @keyframes blink { 50% { opacity: .1; } }
+
+  .cat { left: -1cqw; top: 45cqw; width: 64cqw; height: 64cqw; image-rendering: pixelated; pointer-events: none; }
+
+  .status { left: 6cqw; top: 111cqw; display: flex; align-items: center; gap: 2cqw; font-size: 4.6cqw; transform: rotate(-1deg); }
+  .dot { width: 2.4cqw; height: 2.4cqw; background: var(--ink-2); flex: none; }
+  .dot.waiting { background: var(--cyan); animation: blink 1.2s steps(1) infinite; }
+  .dot.paired  { background: var(--magenta); }
+  .dot.ok      { background: var(--amber); }
+  .dot.error   { background: var(--magenta); animation: none; }
+
+  .time { right: 6cqw; top: 122.5cqw; width: 34cqw; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2cqw; font-size: 3.6cqw; color: var(--ink-2); transform: rotate(2deg); }
+  .bar { height: 1.6cqw; background: #EDEDF0; }
+  .bar span { display: block; height: 100%; width: 100%; background: var(--amber); transition: width 1s steps(4); }
+  #timer { font-variant-numeric: tabular-nums; color: var(--ink); }
+
+  .links { left: 6cqw; top: 122cqw; display: flex; gap: 4cqw; font-size: 3.6cqw; }
+  .links a { color: var(--ink-2); text-underline-offset: .8cqw; }
+  .links a:hover { color: var(--magenta); }
+
+  .retry { right: 6cqw; top: 86cqw; }
+  .btns { display: flex; flex-direction: column; align-items: flex-end; gap: 2.4cqw; }
+  .btn {
+    font: inherit; font-size: 4.4cqw; font-weight: 600; cursor: pointer;
+    padding: 1.8cqw 3.4cqw; border: .8cqw solid var(--ink); background: var(--white); color: var(--ink);
   }
-  .github-link:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+  .btn.solid { background: var(--ink); color: var(--white); }
+  .btn:hover { background: var(--amber); color: var(--ink); }
+  .btn:active { transform: translateY(.5cqw); }
+  .btn:focus-visible, .links a:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+
+  /* received */
+  #success-view { display: none; }
+  #success-view.show { display: block; }
+  .t.done span:nth-child(1) { font-size: 8.6cqw; color: var(--ink); font-weight: 700; margin: 0; }
+  .t.done span:nth-child(2) { font-size: 8.6cqw; color: var(--ink); font-weight: 700; margin-left: 9cqw; }
+  .t.done em { display: inline; font-size: 1em; margin: 0; }
+  #opened-url {
+    left: 50cqw; top: 34cqw; width: 44cqw; max-height: 34cqw; overflow: auto;
+    font-size: 3.8cqw; line-height: 1.45; word-break: break-all;
+    border: .7cqw dashed var(--amber); padding: 2.4cqw; background: #FFFDF5;
+    transform: rotate(2.5deg);
   }
-  .github-link svg {
-    width: 14px; height: 14px;
-    fill: currentColor;
-    flex-shrink: 0;
+  #success-view .btns { right: 6cqw; top: 74cqw; }
+  .note { left: 6cqw; top: 111cqw; width: 88cqw; font-size: 3.4cqw; color: var(--ink-2); }
+
+
+  @media (prefers-reduced-motion: reduce) {
+    .world { transition: none; }
+    .glow, .glass-spot::after { animation: none !important; }
+    .board, .dot.waiting, .loading i, .sticker.tap { animation: none !important; }
   }
 </style>
+
 </head>
-<body>
+<body data-state="init">
 
-<div class="card">
+<!-- ═════════════ the street (a rendered plate) and the poster hanging in it ═════════════ -->
+<div class="world" id="world">
+  <img class="plate" id="plate" src="/static/street.webp" alt="" aria-hidden="true" />
+  <img class="glow g1" src="/static/glow_1.webp" alt="" aria-hidden="true" />
+  <img class="glow g2" src="/static/glow_2.webp" alt="" aria-hidden="true" />
+  <img class="glow g3" src="/static/glow_3.webp" alt="" aria-hidden="true" />
+  <canvas class="rain" id="rain" aria-hidden="true"></canvas>
+  <button class="glass-spot" id="glass-spot" type="button" aria-label="A magnifying glass, hanging from the oden stall" hidden></button>
 
-  <!-- corner decorations for QR -->
-  <div class="header">
-    <div class="logo">QR Link Bridge</div>
-    <h1>Send a link<br>to <span>this screen</span></h1>
-  </div>
+<!-- ═════════════ the poster (the app) ═════════════ -->
+<div class="lens" id="lens" aria-hidden="true"><div class="lens-body" id="lens-body"><div class="lens-view" id="lens-view"></div></div><p class="lens-en" id="lens-en"></p></div>
+<link rel="preload" as="image" href="/static/street_en.webp" />
+<p class="sr" id="lens-say" aria-live="polite"></p>
+<div class="hang" id="hang">
+  <main class="board" id="board">
+    <p class="no">no.<span id="poster-no">----</span></p>
 
-  <!-- QR view -->
-  <div id="qr-view" style="display:flex;flex-direction:column;align-items:center;gap:24px;width:100%">
-
-    <div class="qr-wrap">
-      <div class="br"></div><div class="bl"></div>
-      <div class="spinner" id="spinner"></div>
-      <div id="qrcode" class="hidden"></div>
+    <!-- waiting -->
+    <div id="qr-view">
+      <h1 class="t"><span>Whisper</span><span>to the</span><em>cat.</em></h1>
+      <div class="sticker" id="sticker">
+        <i class="tape a" aria-hidden="true"></i><i class="tape b" aria-hidden="true"></i>
+        <div class="loading" id="spinner" aria-label="Loading"><i></i><i></i><i></i></div>
+        <div id="qrcode" class="hidden" role="img" aria-label="QR code to open the phone page"></div>
+      </div>
+      <div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="status-text">Waking the cat…</span></div>
+      <div class="retry hidden" id="retry-row"><button class="btn solid" onclick="resetSession()">New whisper</button></div>
+      <div class="time"><div class="bar" aria-hidden="true"><span id="bar"></span></div><span id="timer"></span></div>
     </div>
 
-    <div class="status-bar">
-      <div class="dot" id="dot"></div>
-      <div class="status-text" id="status-text">Initialising session…</div>
+    <!-- received -->
+    <div id="success-view">
+      <h1 class="t done"><span>The cat brought</span><span>you <em>something.</em></span></h1>
+      <p id="opened-url"></p>
+      <div class="btns">
+        <button class="btn solid" id="open-btn" onclick="openReceivedLink()">Open link</button>
+        <button class="btn" onclick="resetSession()">New whisper</button>
+      </div>
+      <p class="note">Didn't open? Your browser held it back. Use Open link.</p>
     </div>
 
-    <div class="timer" id="timer"></div>
-
-  </div>
-
-  <!-- success view -->
-  <div class="success" id="success-view">
-    <div class="checkmark">✓</div>
-    <h2>Link received.</h2>
-    <p id="opened-url" style="word-break:break-all;max-width:280px;color:#888"></p>
-    <button class="reset-btn" id="open-btn" onclick="openReceivedLink()" style="background:var(--accent);color:var(--bg);border-color:var(--accent)">
-      Open link ↗
-    </button>
-    <button class="reset-btn" onclick="resetSession()" style="margin-top:0">
-      New session
-    </button>
-  </div>
-
+    <canvas class="cat" id="cat" width="48" height="48" aria-hidden="true"></canvas>
+    <nav class="links" aria-label="About this poster"><a href="/about">about</a><a href="https://github.com/Vishmayraj/qrslb" target="_blank" rel="noopener">source</a></nav>
+  </main>
+</div>
 </div>
 
 <script>
+// ─────────────────────────────────────────────────────────────────────────────
+// The cat: a procedural pixel sprite (48×48), original art for QRSLB.
+// Shapes are rasterised on a 48px grid, then outlined and shaded, so the
+// cat can move (bat the poster, perk up, lean in, carry a letter, nap).
+// ─────────────────────────────────────────────────────────────────────────────
+
+const PAL = {
+  o: '#3A1030',  // outline, plum
+  w: '#FFFFFF',  // fur
+  l: '#E4D8F0',  // fur in shadow
+  p: '#FFC2DA',  // pink: inner ears, beans, blush
+  m: '#F0287A',  // magenta: collar, nose, tail tip
+  e: '#2A0B26',  // eyes
+  h: '#FFFFFF',  // eye shine
+  a: '#FFB000',  // amber: bell, sparkle, seal
+  q: '#C9B6DA',  // soft inner line
+  c: '#00B8E6',  // cyan: the whisper
+};
+const G = 48;
+const catCanvas = document.getElementById('cat');
+const catCtx = catCanvas.getContext('2d');
+const sticker = document.getElementById('sticker');
+let catMode = 'idle', catT0 = performance.now();
+
+const ell = (x, y, cx, cy, rx, ry) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
+function cap(x, y, ax, ay, bx, by, r) {
+  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+  return (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2 <= r * r;
+}
+function tri(x, y, a, b, c) {
+  const s = (p, q, r) => (p[0] - r[0]) * (q[1] - r[1]) - (q[0] - r[0]) * (p[1] - r[1]);
+  const d1 = s([x, y], a, b), d2 = s([x, y], b, c), d3 = s([x, y], c, a);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+const shrink = (t, k) => { const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3; return t.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]); };
+const ease = (u) => u < 0 ? 0 : u > 1 ? 1 : u * u * (3 - 2 * u);
+
+// pose for a mode at time t (seconds)
+function pose(mode, t) {
+  const P = { hx: 0, hy: 0, earL: [0, 0], earR: [0, 0], paw: 0, tail: t * 1.8, tailAmp: 2, blink: (t % 4.3) < .14,
+              sleep: false, letter: false, sparkle: false, whisper: false, tap: false };
+  if (mode === 'idle') {
+    const u = t % 5.2;                       // bat the poster every few seconds
+    if (u < 1.5) {
+      P.paw = u < .45 ? ease(u / .45) : u < .95 ? 1 - .12 * Math.abs(Math.sin((u - .45) * 12)) : 1 - ease((u - .95) / .5);
+      P.hx = Math.round(P.paw); P.hy = -Math.round(P.paw);
+      P.tap = u >= .45 && u < .55;
+    }
+  } else if (mode === 'alert') {
+    P.hy = -1; P.earL = [0, -1]; P.earR = [0, -1]; P.sparkle = (t % .8) < .5; P.tailAmp = 3.5; P.tail = t * 4;
+  } else if (mode === 'listen') {
+    P.hx = 2; P.hy = (t % 3) < 1.5 ? 0 : 1; P.earR = [2, 2]; P.whisper = true;
+    if ((t % 2.6) < .15) P.earR = [3, 3];
+  } else if (mode === 'letter') {
+    P.hy = -1; P.letter = true; P.sparkle = (t % 1) < .6; P.tail = t * 3.5; P.tailAmp = 3;
+  } else if (mode === 'sleep') {
+    P.hy = 3; P.hx = -1; P.sleep = true; P.tailAmp = .4; P.tail = t * .5;
+  }
+  return P;
+}
+
+function renderCat(P, t) {
+  const part = new Array(G * G).fill(0), col = new Array(G * G).fill('');
+  const Z = { tail: 1, body: 2, far: 3, head: 4, near: 5 };
+  const hc = [21 + P.hx, 17 + P.hy];
+  const earL = [[hc[0] - 9.5, hc[1] - 3], [hc[0] - 7.5 + P.earL[0], hc[1] - 12.5 + P.earL[1]], [hc[0] - 2.5, hc[1] - 7.5]];
+  const earR = [[hc[0] + 2.5, hc[1] - 7.5], [hc[0] + 7.5 + P.earR[0], hc[1] - 12.5 + P.earR[1]], [hc[0] + 9.5, hc[1] - 3]];
+  const inL = shrink(earL, .5), inR = shrink(earR, .5);
+  const sh = [P.paw > .05 ? 27 : 25.5, P.paw > .05 ? 31 : 38], pawEnd = [25.5 + 18.5 * P.paw, 45 - 23 * P.paw];
+  const tailPts = [];
+  for (let s = 0; s <= 1.0001; s += .04) {
+    const w = Math.sin(P.tail + s * 2.6) * P.tailAmp * s;
+    tailPts.push([36 + 12 * s - 5 * s * s * s + w * .5, 45 - 2 * s - 11 * s * s + w * .3, s]);
+  }
+
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+    const px = x + .5, py = y + .5, i = y * G + x;
+    let z = 0, c = '';
+    for (const [tx, ty, s] of tailPts) if (ell(px, py, tx, ty, 2.4 - s * .4, 2.4 - s * .4)) { z = Z.tail; c = s > .8 ? 'm' : ((px - tx) + (py - ty) > 1.2 ? 'l' : 'w'); break; }
+    const inHaunch = ell(px, py, 26, 38.5, 13.5, 8.8), inChest = ell(px, py, 22, 31, 9.6, 9.2), inBack = ell(px, py, 35, 45.8, 5.5, 2);
+    if (inHaunch || inChest || inBack) {
+      z = Z.body; c = 'w';
+      if (inHaunch && !inChest && ((px - 26) / 13.5) * .8 + ((py - 38.5) / 8.8) * .6 > .6) c = 'l';
+      if (!inHaunch && inChest && ((px - 22) / 9.6) * .8 + ((py - 31) / 9.2) * .6 > .7) c = 'l';
+    }
+    if (cap(px, py, 17.5, 38, 17.5, 44.3, 2.8) || ell(px, py, 17, 45.4, 3.6, 2)) { z = Z.far; c = 'w'; }
+    if (ell(px, py, hc[0], hc[1], 10, 8.2) || ell(px, py, hc[0], hc[1] + 3, 11, 5.6) || tri(px, py, ...earL) || tri(px, py, ...earR)) {
+      z = Z.head; c = 'w';
+      if (tri(px, py, ...inL) || tri(px, py, ...inR)) c = 'p';
+      else if (((px - hc[0]) / 11) * .7 + ((py - hc[1]) / 8) * .7 > .82) c = 'l';
+    }
+    if (cap(px, py, sh[0], sh[1], pawEnd[0], pawEnd[1], 2.7) || ell(px, py, pawEnd[0], pawEnd[1] + .4, 3.3, 2.6)) {
+      z = Z.near; c = 'w';
+      if (P.paw > .6 && ell(px, py, pawEnd[0], pawEnd[1], 1.3, 1.3)) c = 'p';
+    }
+    if (z && y >= 25 && y <= 26 && (z === Z.body || z === Z.head) && Math.abs(px - (22 + P.hx * .5)) < 9) c = 'm';  // collar
+    part[i] = z; col[i] = c;
+  }
+
+  // outline: around the silhouette, and where a nearer part overlaps a farther one
+  const out = col.slice();
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
+    const i = y * G + x, n = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+      .map(([dx, dy]) => (x + dx < 0 || x + dx >= G || y + dy < 0 || y + dy >= G) ? 0 : part[(y + dy) * G + x + dx]);
+    if (!part[i] && n.some(v => v)) out[i] = 'o';
+    else if (part[i] && n.some(v => v > part[i] && v >= Z.far)) {
+      const hard = n.some(v => v > part[i] && (v === Z.head || (v === Z.near && P.paw > .3)));
+      out[i] = hard ? 'o' : 'q';
+    }
+  }
+  const put = (x, y, c) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < G && y < G) out[y * G + x] = c; };
+  const [hx, hy] = hc.map(Math.round);
+
+  // face
+  if (P.sleep || P.blink) {
+    for (const ex of [hx - 5, hx + 3]) { put(ex, hy + 1, 'o'); put(ex + 1, hy + 2, 'o'); put(ex + 2, hy + 1, 'o'); }
+  } else {
+    for (const ex of [hx - 5, hx + 3]) for (let dy = 0; dy < 3; dy++) for (let dx = 0; dx < 2; dx++) put(ex + dx, hy + dy, dx === 0 && dy === 0 ? 'h' : 'e');
+  }
+  put(hx - 1, hy + 4, 'm'); put(hx, hy + 4, 'm');
+  if (!P.letter) { put(hx - 1, hy + 5, 'o'); put(hx, hy + 5, 'o'); put(hx - 2, hy + 6, 'o'); put(hx + 1, hy + 6, 'o'); }
+  put(hx - 8, hy + 4, 'p'); put(hx - 7, hy + 4, 'p'); put(hx + 6, hy + 4, 'p'); put(hx + 7, hy + 4, 'p');
+  // bell
+  const bx = Math.round(22 + P.hx * .5);
+  put(bx - 1, 27, 'o'); put(bx, 27, 'a'); put(bx + 1, 27, 'o'); put(bx, 28, 'o');
+
+  if (P.letter) {                               // envelope in the mouth
+    for (let y = hy + 4; y <= hy + 11; y++) for (let x = hx - 6; x <= hx + 6; x++) {
+      const edge = y === hy + 4 || y === hy + 11 || x === hx - 6 || x === hx + 6;
+      const flap = y - (hy + 4) === Math.abs(x - hx) * .5 | 0;
+      put(x, y, edge || (flap && y < hy + 8) ? 'o' : 'w');
+    }
+    put(hx, hy + 8, 'a'); put(hx - 1, hy + 8, 'a'); put(hx, hy + 9, 'a'); put(hx - 1, hy + 9, 'a');
+  }
+  if (P.sparkle) { const sx = hx + 12, sy = hy - 11; put(sx, sy - 1, 'a'); put(sx - 1, sy, 'a'); put(sx, sy, 'a'); put(sx + 1, sy, 'a'); put(sx, sy + 1, 'a'); }
+  if (P.sleep) {                                 // little z's drifting up
+    const k = Math.floor(t * 1.5) % 3;
+    for (let j = 0; j <= k; j++) {
+      const zx = hx + 9 + j * 3, zy = hy - 9 - j * 4;
+      put(zx, zy, 'l'); put(zx + 1, zy, 'l'); put(zx + 1, zy + 1, 'l'); put(zx, zy + 2, 'l'); put(zx + 1, zy + 2, 'l');
+    }
+  }
+  if (P.whisper) {                               // the poster whispering into its ear
+    const k = Math.floor(t * 3) % 3;
+    for (let j = 0; j < 3; j++) {
+      if (j > k) continue;
+      const ax = hx + 13 + j * 3, ay = hy - 6 - j;
+      put(ax, ay - 1, 'c'); put(ax - 1, ay, 'c'); put(ax - 1, ay + 1, 'c'); put(ax, ay + 2, 'c');
+    }
+  }
+
+  catCtx.clearRect(0, 0, G, G);
+  for (let i = 0; i < G * G; i++) if (out[i] && PAL[out[i]]) { catCtx.fillStyle = PAL[out[i]]; catCtx.fillRect(i % G, (i / G) | 0, 1, 1); }
+  return P;
+}
+
+let lastTapCycle = -1;
+function catFrame() {
+  const t = Math.round((performance.now() - catT0) / 100) / 10;   // 10 frames a second, pixel-steady
+  const P = renderCat(pose(catMode, t), t);
+  const cycle = Math.floor(t / 5.2);
+  if (P.tap && cycle !== lastTapCycle && sticker) {
+    lastTapCycle = cycle;
+    sticker.classList.remove('tap'); void sticker.offsetWidth; sticker.classList.add('tap');
+  }
+}
+function setCat(mode) { catMode = mode; catT0 = performance.now(); lastTapCycle = -1; catFrame(); }
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(catFrame, 100);
+setCat('idle');
+
+// ─────────────────────────────────────────────────────────────────────────────
+// The street: skyline, walkers, foreground, train, rain, drift
+// ─────────────────────────────────────────────────────────────────────────────
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// the poster flickers on once; lit is the default, the flicker is a bonus
+if (!reduceMotion && document.visibilityState === 'visible') {
+  const b = document.getElementById('board');
+  b.classList.add('lighting');
+  setTimeout(() => b.classList.remove('lighting'), 1500);
+}
+
+// The plate is drawn at 1920×1200; renders/board_quad.json gives the light box's corners in % of it.
+const PLATE = { w: 1920, h: 1200, quad: [[56.555, 14.676], [82.646, 14.676], [82.646, 81.052], [56.555, 81.052]] };
+const hang = document.getElementById('hang');
+
+// solve the projective transform taking the box (0,0)-(w,h) onto four screen points
+function homography(w, h, [p0, p1, p2, p3]) {
+  const src = [[0, 0], [w, 0], [w, h], [0, h]], dst = [p0, p1, p2, p3];
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  for (let c = 0; c < 8; c++) {                       // gaussian elimination
+    let piv = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
+    [A[c], A[piv]] = [A[piv], A[c]]; [b[c], b[piv]] = [b[piv], b[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) {
+      const f = A[r][c] / A[c][c];
+      for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k];
+      b[r] -= f * b[c];
+    }
+  }
+  const [a, bb, c, d, e, f, g, hh] = b.map((v, i) => v / A[i][i]);
+  return [a, d, 0, g, bb, e, 0, hh, 0, 0, 1, 0, c, f, 0, 1];
+}
+
+function fitPoster() {
+  const world = document.getElementById('world');
+  const W = world.clientWidth, H = world.clientHeight;
+  const s = Math.max(W / PLATE.w, H / PLATE.h);
+  const ox = (W - PLATE.w * s) / 2, oy = (H - PLATE.h * s) / 2;
+  Object.assign(MAP, { s, ox, oy }); placeGlass(); placeLife();
+  const pts = PLATE.quad.map(([x, y]) => [ox + x / 100 * PLATE.w * s, oy + y / 100 * PLATE.h * s]);
+  const pw = pts[1][0] - pts[0][0];
+  const inView = pts.every(([x, y]) => x > 16 && x < innerWidth + 16 && y > 16 && y < innerHeight + 16);
+  if (!inView || pw < 280) {                          // too narrow for the street: hang it flat in the middle
+    hang.classList.add('flat'); hang.style.transform = ''; hang.style.width = '';
+    return;
+  }
+  hang.classList.remove('flat');
+  const bw = 440;
+  hang.style.width = bw + 'px';
+  hang.style.transform = `matrix3d(${homography(bw, bw * 4 / 3, pts).map(n => +n.toFixed(8)).join(',')})`;
+}
+// ───────── the magnifying glass: pick it up, read the street in English, put it back (Esc or click)
+const MAP = { s: 1, ox: 0, oy: 0 };
+const world = document.getElementById('world');
+const LENS = { glass: null, labels: [], zoom: 2 };
+const spot = document.getElementById('glass-spot'), lens = document.getElementById('lens');
+const lensView = document.getElementById('lens-view'), lensEn = document.getElementById('lens-en'), lensSay = document.getElementById('lens-say');
+function placeGlass() {
+  const g = LENS.glass;
+  if (!g || document.body.classList.contains('holding')) return;
+  const pw = PLATE.w * MAP.s, ph = PLATE.h * MAP.s;
+  spot.style.left = (MAP.ox + (g[0] + g[2] / 2) / 100 * pw) + 'px';
+  spot.style.top = (MAP.oy + (g[1] + g[3] / 2) / 100 * ph) + 'px';
+  spot.style.width = (g[2] / 100 * pw) + 'px'; spot.style.height = (g[3] / 100 * ph) + 'px';
+  spot.hidden = hang.classList.contains('flat');
+}
+function lensAt(cx, cy, target) {
+  lens.style.transform = `translate(${cx}px, ${cy}px)`;
+  const wr = world.getBoundingClientRect();
+  const lx = cx - wr.left, ly = cy - wr.top, pw = PLATE.w * MAP.s, ph = PLATE.h * MAP.s, z = LENS.zoom, r = 95 - 9;
+  lensView.style.backgroundSize = `${pw * z}px ${ph * z}px, ${pw * z}px ${ph * z}px`;
+  const bp = `${r - (lx - MAP.ox) * z}px ${r - (ly - MAP.oy) * z}px`;
+  lensView.style.backgroundPosition = `${bp}, ${bp}`;
+  const overPoster = !!(target && target.closest && target.closest('.hang'));
+  lens.classList.toggle('over-poster', overPoster);
+  const fx = (lx - MAP.ox) / pw * 100, fy = (ly - MAP.oy) / ph * 100;
+  let best = null;
+  if (!overPoster) for (const l of LENS.labels) {
+    const [x, y, w, h] = l.rect, pad = .6;
+    if (fx >= x - pad && fx <= x + w + pad && fy >= y - pad && fy <= y + h + pad && (!best || w * h < best.rect[2] * best.rect[3])) best = l;
+  }
+  const text = best ? best.en : '';
+  if (lensEn.textContent !== text) { lensEn.textContent = text; if (text) lensSay.textContent = `${best.jp}: ${text}`; }
+}
+// what the glass shows: the same street, every sign in English (rendered, not captioned)
+const EN_PLATE = '/static/street_en.webp';
+const lensBody = document.getElementById('lens-body');
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let last = { x: innerWidth / 2, y: innerHeight / 2 };
+addEventListener('pointermove', (e) => { last = { x: e.clientX, y: e.clientY }; }, { passive: true });
+function spotCentre() {             // where the glass hangs, in the window, even while its button is hidden
+  const g = LENS.glass, wr = world.getBoundingClientRect(), pw = PLATE.w * MAP.s, ph = PLATE.h * MAP.s;
+  if (!g) return { x: innerWidth / 2, y: innerHeight / 2 };
+  return { x: wr.left + MAP.ox + (g[0] + g[2] / 2) / 100 * pw, y: wr.top + MAP.oy + (g[1] + g[3] / 2) / 100 * ph };
+}
+function fly(from, to, out) {
+  // the glass swings off its string into your hand (or back): it turns and grows on the way
+  if (calm.matches) return Promise.resolve();
+  const t = [{ transform: `translate(${from.x}px, ${from.y}px)` }, { transform: `translate(${to.x}px, ${to.y}px)` }];
+  const b = [{ transform: 'scale(.13) rotate(-70deg)' }, { transform: 'scale(1) rotate(0deg)' }];
+  const opts = { duration: out ? 380 : 520, easing: out ? 'cubic-bezier(.5,0,.75,0)' : 'cubic-bezier(.16,1,.3,1)', fill: 'none' };
+  lensBody.animate(out ? b.slice().reverse() : b, opts);
+  return lens.animate(out ? t.slice().reverse() : t, opts).finished.catch(() => {});
+}
+function pickUp(e) {
+  const from = spotCentre();
+  const to = (e && e.clientX) ? { x: e.clientX, y: e.clientY } : from;
+  document.body.classList.add('holding'); spot.hidden = true; world.classList.add('glass-taken');
+  lensView.style.backgroundImage = `url(${EN_PLATE}), url(${document.getElementById('plate').currentSrc})`;
+  lensAt(to.x, to.y, null);
+  fly(from, to, false);
+  lensSay.textContent = 'You picked up the magnifying glass. The street reads in English through it. Escape puts it back.';
+  setTimeout(() => addEventListener('click', putBack, { capture: true, once: true }), 0);
+}
+function putBack(e) {
+  if (e && e.target && e.target.closest && e.target.closest('.hang')) { addEventListener('click', putBack, { capture: true, once: true }); return; }
+  lensEn.textContent = '';
+  const home = spotCentre(), at = { x: last.x, y: last.y };
+  fly(home, at, true).then(() => {
+    document.body.classList.remove('holding'); world.classList.remove('glass-taken'); placeGlass();
+  });
+}
+spot.addEventListener('click', pickUp);
+addEventListener('pointermove', (e) => { if (document.body.classList.contains('holding')) lensAt(e.clientX, e.clientY, e.target); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('holding')) { removeEventListener('click', putBack, { capture: true }); putBack(); spot.focus(); } });
+fetch('/static/labels.json').then(r => r.ok ? r.json() : null).then(j => {
+  if (!j) return;
+  LENS.labels = j.labels || []; LENS.glass = j.glass; placeGlass();
+}).catch(() => {});
+
+// ───────── the street's life: who walks by, and the cats
+const LIFE = { els: new Set() };
+function placeAt(el, rect) {
+  const pw = PLATE.w * MAP.s, ph = PLATE.h * MAP.s;
+  el.style.left = (MAP.ox + rect[0] / 100 * pw) + 'px'; el.style.top = (MAP.oy + rect[1] / 100 * ph) + 'px';
+  el.style.width = (rect[2] / 100 * pw) + 'px'; el.style.height = (rect[3] / 100 * ph) + 'px';
+}
+function placeLife() { for (const el of LIFE.els) placeAt(el, el._rect); }
+function layer(src, rect, cls) {
+  const el = new Image(); el.className = 'life ' + cls; el.alt = ''; el.setAttribute('aria-hidden', 'true');
+  el._rect = rect; el.src = src; placeAt(el, rect);
+  world.insertBefore(el, world.querySelector('.glow'));   // under the signs' light, over the street
+  LIFE.els.add(el); return el;
+}
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+async function streetLife() {
+  const j = await fetch('/static/life/life.json').then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!j) return;
+  if (!calm.matches) for (const c of j.loops || []) layer(c.src, c.rect, 'loop');   // the stall, the cats: always moving
+  if (j.glass) { layer(j.glass.off, j.glass.rect, 'glass-off'); layer(j.glass.on, j.glass.rect, 'glass-on'); }
+  if (calm.matches) return;                               // reduced motion: nobody walks by
+  overhead(j.sky || []);
+  const walkers = (j.walkers || []).map(w => ({ ...w }));
+  if (!walkers.length) return;
+  await wait(2500);
+  for (let i = 0; walkers.length; i++) {                    // one at a time, never two together
+    if (i % walkers.length === 0) walkers.sort(() => Math.random() - .5);
+    const w = walkers[i % walkers.length];
+    if (!w.blob) {                                         // fetched the first time they are due, then kept
+      w.blob = await fetch(w.src).then(r => r.ok ? r.blob() : null).catch(() => null);
+      if (!w.blob) { walkers.splice(walkers.indexOf(w), 1); i--; continue; }
+    }
+    const url = URL.createObjectURL(w.blob);              // a fresh URL restarts the walk from its first step
+    const el = layer(url, w.rect, 'walker');
+    await new Promise(r => el.decode ? el.decode().then(r, r) : el.onload = r);
+    el.classList.add('on');
+    await wait(w.ms - 600);
+    el.classList.remove('on'); await wait(600);
+    el.remove(); LIFE.els.delete(el); URL.revokeObjectURL(url);
+    await wait(3000 + Math.random() * 7000);
+  }
+}
+async function overhead(list) {                           // the Bureau's patrols: rarely, and on their own clock
+  for (const k of list) k.blob = null;
+  while (list.length) {
+    await wait(25000 + Math.random() * 35000);
+    const k = list[Math.floor(Math.random() * list.length)];
+    if (!k.blob) k.blob = await fetch(k.src).then(r => r.ok ? r.blob() : null).catch(() => null);
+    if (!k.blob || document.hidden) continue;
+    const url = URL.createObjectURL(k.blob), el = layer(url, k.rect, 'walker');
+    await new Promise(r => el.decode ? el.decode().then(r, r) : el.onload = r);
+    el.classList.add('on');
+    await wait(k.ms + 200);
+    el.remove(); LIFE.els.delete(el); URL.revokeObjectURL(url);
+  }
+}
+streetLife();
+
+fitPoster();
+addEventListener('resize', fitPoster);
+fetch('/static/board_quad.json').then(r => r.ok ? r.json() : null).then(j => { if (j) { PLATE.quad = j.quad; [PLATE.w, PLATE.h] = j.frame; fitPoster(); } }).catch(() => {});
+
+(function rain() {
+  const cv = document.getElementById('rain'), ctx = cv.getContext('2d');
+  let drops = [], W, H;
+  function size() {
+    W = cv.width = innerWidth; H = cv.height = innerHeight;
+    drops = Array.from({ length: Math.round(W * H / 9000) }, () => ({
+      x: Math.random() * W, y: Math.random() * H, l: 8 + Math.random() * 18, v: 9 + Math.random() * 9, a: .08 + Math.random() * .22,
+    }));
+  }
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineWidth = 1;
+    for (const d of drops) {
+      ctx.strokeStyle = `rgba(190,205,255,${d.a})`;
+      ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.l * .18, d.y + d.l); ctx.stroke();
+      if (!reduceMotion) { d.y += d.v; d.x -= d.v * .18; if (d.y > H) { d.y = -20; d.x = Math.random() * W * 1.1; } }
+    }
+    if (!reduceMotion && !document.hidden) requestAnimationFrame(frame);
+  }
+  size(); frame();
+  addEventListener('resize', size);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !reduceMotion) frame(); });
+})();
+
+if (!reduceMotion) {
+  addEventListener('pointermove', (e) => {
+    document.documentElement.style.setProperty('--mx', ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
+    document.documentElement.style.setProperty('--my', ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
+  });
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Config
 // ─────────────────────────────────────────────────────────────────────────────
@@ -349,32 +698,41 @@ let iceCandidateBuffer = [];   // holds ICE candidates that arrive before remote
 let timerEl    = document.getElementById('timer');
 let expiryTime = null;
 let timerInterval = null;
+let sessionTTL = 600;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // UI helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
+function setScene(state) { document.body.dataset.state = state; }
+
 function setStatus(text, state = '') {
-  const dot  = document.getElementById('dot');
-  const label = document.getElementById('status-text');
-  dot.className   = 'dot ' + state;
-  label.className = 'status-text' + (state ? ' active' : '');
-  label.textContent = text;
+  document.getElementById('dot').className = 'dot ' + state;
+  document.getElementById('status-text').textContent = text;
 }
 
+function showRetry(show) { document.getElementById('retry-row').classList.toggle('hidden', !show); }
+
 function startTimer(expiresIn) {
+  sessionTTL = expiresIn;
   expiryTime = Date.now() + expiresIn * 1000;
-  timerInterval = setInterval(() => {
+  const bar = document.getElementById('bar');
+  const tick = () => {
     const left = Math.max(0, Math.floor((expiryTime - Date.now()) / 1000));
     const m = String(Math.floor(left / 60)).padStart(2, '0');
     const s = String(left % 60).padStart(2, '0');
-    timerEl.innerHTML = `Session expires in <span>${m}:${s}</span>`;
+    timerEl.textContent = `${m}:${s}`;
+    bar.style.width = (100 * left / sessionTTL) + '%';
     if (left === 0) {
       clearInterval(timerInterval);
-      setStatus('Session expired', 'error');
-      timerEl.textContent = '';
+      setStatus('This whisper faded.', 'error');
+      setScene('expired');
+      setCat('sleep');
+      showRetry(true);
     }
-  }, 1000);
+  };
+  tick();
+  timerInterval = setInterval(tick, 1000);
 }
 
 function showQR(url) {
@@ -384,28 +742,30 @@ function showQR(url) {
   qrDiv.innerHTML = '';
   new QRCode(qrDiv, {
     text:          url,
-    width:         200,
-    height:        200,
-    colorDark:     '#0a0a0a',
-    colorLight:    '#f0f0f0',
-    correctLevel:  QRCode.CorrectLevel.H,
+    width:         264,
+    height:        264,
+    colorDark:     '#0B0B0F',
+    colorLight:    '#FFFFFF',
+    correctLevel:  QRCode.CorrectLevel.M,
   });
 }
 
 let receivedUrl = null;
 
 function openReceivedLink() {
-  if (receivedUrl) window.open(receivedUrl, '_blank');
+  if (receivedUrl) window.open(receivedUrl, '_blank', 'noopener');
 }
 
 function showSuccess(url) {
   receivedUrl = url;
   document.getElementById('qr-view').style.display = 'none';
-  const sv = document.getElementById('success-view');
-  sv.classList.add('show');
+  document.getElementById('success-view').classList.add('show');
   document.getElementById('opened-url').textContent = url;
   clearInterval(timerInterval);
   timerEl.textContent = '';
+  setScene('received');
+  setCat('letter');
+  document.getElementById('open-btn').focus();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -420,7 +780,9 @@ function createPeerConnection() {
     const dc = e.channel;
 
     dc.onopen = () => {
-      setStatus('Connected — waiting for link…', 'waiting');
+      setStatus('Listening. Whisper your link.', 'paired');
+      setScene('connected');
+      setCat('listen');
     };
 
     dc.onmessage = (e) => {
@@ -429,8 +791,8 @@ function createPeerConnection() {
         if (msg.type === 'link' && /^https?:\/\//i.test(msg.url)) {
           dc.send(JSON.stringify({ type: 'ack' }));
           wsSend({ type: 'done' });
-          window.open(msg.url, '_blank');  // works if browser allows it
-          showSuccess(msg.url);            // button shown as fallback either way
+          window.open(msg.url, '_blank', 'noopener');  // works if browser allows it
+          showSuccess(msg.url);                         // button shown as fallback either way
         }
       } catch (_) {}
     };
@@ -482,7 +844,8 @@ function connectWS() {
 
   ws.onopen = () => {
     wsSend({ type: 'ready' });
-    setStatus('Scan QR with your phone', 'waiting');
+    setStatus('Scan me with your phone.', 'waiting');
+    setScene('waiting');
   };
 
   ws.onmessage = async (e) => {
@@ -491,28 +854,35 @@ function connectWS() {
     switch (msg.type) {
       case 'offer':
         // Phone sent offer — desktop answers
-        setStatus('Phone connected — establishing link…', 'paired');
+        setStatus('Your phone is here…', 'paired');
+        setScene('paired');
+        setCat('alert');
         await handleOffer(msg.sdp);
         break;
       case 'ice':
         await handleIce(msg.candidate);
         break;
       case 'peer_left':
-        setStatus('Phone disconnected', 'error');
+        setStatus('Your phone walked away.', 'error');
+        setCat('idle');
+        showRetry(true);
         break;
       case 'done':
+        setCat('letter');
         ws.close();
         break;
       case 'error':
         setStatus(`Error: ${msg.message}`, 'error');
+        showRetry(true);
         break;
     }
   };
 
   ws.onclose = () => {
     // Only show disconnected if not already in success state
-    if (!document.getElementById('success-view').classList.contains('show')) {
-      setStatus('Disconnected', 'error');
+    if (!document.getElementById('success-view').classList.contains('show') && document.body.dataset.state !== 'expired') {
+      setStatus('The line went quiet.', 'error');
+      showRetry(true);
     }
   };
 }
@@ -533,6 +903,7 @@ async function initSession() {
     const data = await res.json();
 
     sessionId = data.session_id;
+    document.getElementById('poster-no').textContent = sessionId.slice(0, 4).toUpperCase();
 
     // Build full URL for QR
     const qrUrl = `${BASE_URL}${data.qr_payload}`;
@@ -542,7 +913,8 @@ async function initSession() {
     connectWS();
 
   } catch (err) {
-    setStatus('Failed to create session', 'error');
+    setStatus('Could not put up a poster. Check your connection.', 'error');
+    showRetry(true);
     console.error(err);
   }
 }
@@ -553,17 +925,20 @@ async function initSession() {
 
 function resetSession() {
   // Clean up old connection
-  if (ws)  { ws.close(); ws = null; }
+  if (ws)  { ws.onclose = null; ws.close(); ws = null; }
   if (pc)  { pc.close(); pc = null; }
   clearInterval(timerInterval);
+  iceCandidateBuffer = [];
 
   // Reset UI
   document.getElementById('success-view').classList.remove('show');
-  const qrView = document.getElementById('qr-view');
-  qrView.style.display = 'flex';
+  document.getElementById('qr-view').style.display = '';
   document.getElementById('spinner').classList.remove('hidden');
   document.getElementById('qrcode').classList.add('hidden');
-  setStatus('Initialising session…', '');
+  showRetry(false);
+  setCat('idle');
+  setScene('init');
+  setStatus('Waking the cat…', '');
   timerEl.textContent = '';
 
   // Start fresh
@@ -576,12 +951,5 @@ function resetSession() {
 
 initSession();
 </script>
-<a class="github-link" href="https://github.com/Vishmayraj/qrslb" target="_blank" rel="noopener">
-  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
-  </svg>
-  Vishmayraj / qrslb
-</a>
-
 </body>
 </html>

@@ -133,9 +133,15 @@ URL-only transfers use negligible TURN bandwidth (~1 KB per session). The Metere
 git clone https://github.com/Vishmayraj/qrslb
 cd qrslb
 
-pip install -r requirements.txt
-cd backend
-uvicorn main:app --reload --port 8000
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+
+# run from the repo root (the app imports `backend.*`)
+uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000
+
+# tests
+cd backend && pytest -q
 ```
 
 Open `http://localhost:8000` on desktop. For phone testing use your local IP (`http://192.168.x.x:8000`) — WebRTC requires either localhost or HTTPS.
@@ -152,7 +158,16 @@ Open `http://localhost:8000` on desktop. For phone testing use your local IP (`h
 
 ## Deploying to Render
 
-The repo includes `render.yaml`. Connect the repo to Render, add `METERED_API_KEY` in the Environment tab, and deploy. Everything else is configured automatically.
+The repo includes `render.yaml` (a Blueprint). In Render choose **New → Blueprint**, connect the repo, and paste your `METERED_API_KEY` when asked. Build and start commands, the health check and the other variables come from `render.yaml`. If your service URL is not `qrslb.onrender.com`, set `ALLOWED_ORIGIN` to your URL.
+
+---
+
+## Design and world
+
+- [DESIGN.md](DESIGN.md): the visual system (the white pixel poster, its three accents, type, components).
+- [WORLD.md](WORLD.md): the street's story, the regime, the made-up companies, and the English for every sign.
+- [docs/ART.md](docs/ART.md): how the rendered street is built and rebuilt in Blender.
+- [CREDITS.md](CREDITS.md): assets, fonts and licences.
 
 ---
 

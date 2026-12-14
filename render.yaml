@@ -1,13 +1,16 @@
 services:
   - type: web
-    name: qr-link-bridge
+    name: qrslb
     runtime: python
-    rootDir: backend
+    plan: free
+    # Run from the repo root: requirements.txt lives here and the app imports `backend.*`
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.0
+        value: 3.11.9
+      # Secret: set in the Render dashboard, never commit it
       - key: METERED_API_KEY
         sync: false
       - key: METERED_DOMAIN

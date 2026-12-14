@@ -1,0 +1,106 @@
+{
+ "walkers": [
+  {
+   "src": "/static/life/courier.webp",
+   "rect": [
+    43.249,
+    60.512,
+    16.455,
+    39.488
+   ],
+   "ms": 29299,
+   "who": "courier"
+  },
+  {
+   "src": "/static/life/grandmother.webp",
+   "rect": [
+    51.675,
+    61.197,
+    15.137,
+    38.803
+   ],
+   "ms": 36354,
+   "who": "grandmother"
+  },
+  {
+   "src": "/static/life/office_worker.webp",
+   "rect": [
+    41.411,
+    60.521,
+    16.539,
+    39.479
+   ],
+   "ms": 40255,
+   "who": "office_worker"
+  },
+  {
+   "src": "/static/life/salaryman.webp",
+   "rect": [
+    49.786,
+    59.615,
+    17.556,
+    40.385
+   ],
+   "ms": 34279,
+   "who": "salaryman"
+  },
+  {
+   "src": "/static/life/student.webp",
+   "rect": [
+    41.437,
+    61.756,
+    14.4,
+    38.244
+   ],
+   "ms": 32951,
+   "who": "student"
+  }
+ ],
+ "loops": [
+  {
+   "src": "/static/life/stall.webp",
+   "rect": [
+    23.412,
+    71.355,
+    21.241,
+    23.569
+   ],
+   "ms": 3984,
+   "name": "stall"
+  },
+  {
+   "src": "/static/life/cats.webp",
+   "rect": [
+    24.6,
+    81.399,
+    19.665,
+    18.601
+   ],
+   "ms": 5976,
+   "name": "cats"
+  }
+ ],
+ "glass": {
+  "off": "/static/life/glass_off.webp",
+  "on": "/static/life/glass_on.webp",
+  "rect": [
+   39.207,
+   63.935,
+   2.69,
+   5.781
+  ]
+ },
+ "sky": [
+  {
+   "src": "/static/life/drone.webp",
+   "rect": [
+    48.003,
+    0.0,
+    8.167,
+    44.845
+   ],
+   "ms": 16268,
+   "name": "drone"
+  }
+ ]
+}

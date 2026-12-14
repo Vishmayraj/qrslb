@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 from fastapi import FastAPI, WebSocket, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend import session_manager as sm
@@ -79,20 +80,31 @@ app.add_middleware(
 BASE_DIR     = Path(__file__).parent.parent
 DESKTOP_HTML = BASE_DIR / "frontend" / "desktop" / "index.html"
 PHONE_HTML   = BASE_DIR / "frontend" / "phone"   / "index.html"
+ABOUT_HTML   = BASE_DIR / "frontend" / "about"   / "index.html"
+STATIC_DIR   = BASE_DIR / "frontend" / "static"
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_desktop():
     if not DESKTOP_HTML.exists():
         raise HTTPException(status_code=404, detail="Desktop frontend not found")
-    return HTMLResponse(content=DESKTOP_HTML.read_text())
+    return HTMLResponse(content=DESKTOP_HTML.read_text(encoding="utf-8"))
+
+
+@app.get("/about", response_class=HTMLResponse)
+async def serve_about():
+    if not ABOUT_HTML.exists():
+        raise HTTPException(status_code=404, detail="About page not found")
+    return HTMLResponse(content=ABOUT_HTML.read_text(encoding="utf-8"))
 
 
 @app.get("/phone", response_class=HTMLResponse)
 async def serve_phone():
     if not PHONE_HTML.exists():
         raise HTTPException(status_code=404, detail="Phone frontend not found")
-    return HTMLResponse(content=PHONE_HTML.read_text())
+    return HTMLResponse(content=PHONE_HTML.read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------------------

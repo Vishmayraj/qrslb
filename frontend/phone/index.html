@@ -2,336 +2,134 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-<title>Send Link</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#FFFFFF" />
+<title>Whisper to the cat · QRSLB</title>
+<meta name="description" content="Send a link from this phone to the screen you scanned." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400..700&display=swap" rel="stylesheet" />
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
-
+  /* The phone's half of the poster: the same white light box, in your hand. */
   :root {
-    --bg:       #0a0a0a;
-    --surface:  #111111;
-    --border:   #222222;
-    --accent:   #c8f135;
-    --text:     #f0f0f0;
-    --muted:    #555555;
-    --danger:   #ff4444;
+    --white: #FFFFFF; --ink: #0B0B0F; --ink-2: #4A4A52;
+    --cyan: #00B8E6;      /* the other screen */
+    --magenta: #F0287A;   /* this phone */
+    --amber: #FFB000;     /* the link */
+    --track: #EDEDF0;
+    --px: 'Pixelify Sans', 'DotGothic16', ui-monospace, monospace;
   }
-
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--white); color: var(--ink); font-family: var(--px); }
+  ::selection { background: var(--amber); color: var(--ink); }
+  body { min-height: 100dvh; display: flex; justify-content: center; }
 
-  html, body {
-    height: 100%;
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Syne', sans-serif;
+  .sheet {
+    position: relative; width: 100%; max-width: 460px; min-height: 100dvh;
+    padding: max(20px, env(safe-area-inset-top)) 22px max(22px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 22px; overflow: hidden;
+  }
+  .top { display: flex; justify-content: space-between; font-size: 13px; letter-spacing: .1em; color: var(--ink-2); }
+  .top b { font-weight: 400; font-variant-numeric: tabular-nums; }
+
+  /* headline: hand-placed, like the poster */
+  h1 { font-weight: 700; line-height: .92; position: relative; z-index: 1; }
+  h1 span, h1 em { display: block; font-style: normal; }
+  h1 .a { font-size: clamp(52px, 17vw, 76px); transform: rotate(-2deg); transform-origin: left; }
+  h1 .b { font-size: clamp(28px, 9vw, 40px); font-weight: 500; color: var(--ink-2); margin: .12em 0 0 1.4em; transform: rotate(1deg); }
+  h1 em { font-size: clamp(72px, 25vw, 112px); color: var(--magenta); margin-left: .5em; transform: rotate(-3deg); }
+  h1 .small { font-size: clamp(36px, 11vw, 52px); }
+
+  /* the cat sits on whatever is below its perch: the link box, the sent link, the note */
+  .perch { position: relative; height: 0; margin: 0 0 -8px; }
+  .view > .perch { margin: auto 0 0; }
+  .cat {
+    position: absolute; right: -10px; bottom: -6px;
+    width: min(46vw, 208px); aspect-ratio: 1; image-rendering: pixelated; pointer-events: none; transform: scaleX(-1);
   }
 
-  body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 24px;
-    min-height: 100dvh;
-  }
+  .status { display: flex; align-items: center; gap: 10px; font-size: 17px; transform: rotate(-1deg); min-height: 24px; }
+  .dot { width: 10px; height: 10px; background: var(--ink-2); flex: none; }
+  .dot.connecting { background: var(--cyan); animation: blink 1.2s steps(1) infinite; }
+  .dot.ready      { background: var(--magenta); }
+  .dot.sending    { background: var(--amber); animation: blink .5s steps(1) infinite; }
+  .dot.done       { background: var(--amber); }
+  .dot.error      { background: var(--magenta); }
+  @keyframes blink { 50% { opacity: 0; } }
 
-  /* background grid */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    background-image:
-      linear-gradient(var(--border) 1px, transparent 1px),
-      linear-gradient(90deg, var(--border) 1px, transparent 1px);
-    background-size: 40px 40px;
-    opacity: 0.35;
-    pointer-events: none;
-  }
-
-  /* accent glow */
-  body::after {
-    content: '';
-    position: fixed;
-    bottom: -80px; left: -80px;
-    width: 300px; height: 300px;
-    background: radial-gradient(circle, #c8f13518 0%, transparent 70%);
-    pointer-events: none;
-  }
-
-  /* ── card ── */
-  .card {
-    position: relative;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 40px 32px;
-    width: 100%;
-    max-width: 360px;
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
-    animation: fadeUp 0.45s ease both;
-  }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  .card::before, .card::after {
-    content: '';
-    position: absolute;
-    width: 14px; height: 14px;
-    border-color: var(--accent);
-    border-style: solid;
-  }
-  .card::before { top: -1px;    left: -1px;  border-width: 2px 0 0 2px; }
-  .card::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
-
-  /* ── header ── */
-  .logo {
-    font-family: 'Space Mono', monospace;
-    font-size: 10px;
-    letter-spacing: 0.2em;
-    color: var(--accent);
-    text-transform: uppercase;
-    margin-bottom: 8px;
-  }
-
-  h1 {
-    font-size: 24px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.25;
-  }
-  h1 span { color: var(--accent); }
-
-  /* ── input ── */
-  .input-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  label {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    color: var(--muted);
-    text-transform: uppercase;
-  }
-
+  .field { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+  .field-row { display: flex; gap: 14px; align-items: center; min-height: 44px; }
+  label { font-size: 14px; letter-spacing: .1em; color: var(--ink-2); }
   textarea {
-    width: 100%;
-    min-height: 90px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    color: var(--text);
-    font-family: 'Space Mono', monospace;
-    font-size: 13px;
-    padding: 14px;
-    resize: none;
-    outline: none;
-    line-height: 1.6;
-    transition: border-color 0.2s;
-    -webkit-appearance: none;
-    border-radius: 0;
+    width: 100%; min-height: 104px; resize: none; border-radius: 0; -webkit-appearance: none;
+    background: var(--white); color: var(--ink); border: 3px solid var(--ink);
+    font: 16px/1.45 var(--px); padding: 12px 14px; word-break: break-all;
   }
+  textarea::placeholder { color: #8A8A92; }
+  textarea:disabled { border-color: var(--track); background: var(--white); }
+  :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+  textarea:focus-visible { outline-offset: 2px; }
 
-  textarea::placeholder { color: var(--muted); }
-
-  textarea:focus { border-color: var(--accent); }
-
-  /* ── send button ── */
-  .send-btn {
-    width: 100%;
-    padding: 16px;
-    background: var(--accent);
-    color: var(--bg);
-    border: none;
-    font-family: 'Syne', sans-serif;
-    font-size: 15px;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    transition: opacity 0.2s, transform 0.1s;
-    -webkit-appearance: none;
-    border-radius: 0;
+  .btn {
+    font: 600 18px var(--px); border: 3px solid var(--ink); border-radius: 0; -webkit-appearance: none;
+    background: var(--white); color: var(--ink); padding: 14px 18px; cursor: pointer; min-height: 52px;
   }
+  .btn.solid { background: var(--ink); color: var(--white); width: 100%; }
+  .btn.small { font-size: 14px; padding: 6px 14px; min-height: 44px; }
+  .btn:active:not(:disabled) { transform: translateY(2px); }
+  @media (hover: hover) { .btn:hover:not(:disabled) { background: var(--amber); color: var(--ink); } }
+  .btn:disabled { border-color: var(--track); background: var(--track); color: #6E6E76; cursor: not-allowed; }
 
-  .send-btn:active { transform: scale(0.98); opacity: 0.85; }
-  .send-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+  .view { display: flex; flex-direction: column; gap: 22px; flex: 1; }
+  .view[hidden] { display: none; }
+  .note { font-size: 17px; line-height: 1.4; color: var(--ink-2); max-width: 30ch; transform: rotate(-1deg); }
+  .note strong { color: var(--ink); font-weight: 600; }
+  .sent { border: 3px dashed var(--amber); padding: 10px 12px; font-size: 15px; word-break: break-all; transform: rotate(1.5deg); align-self: flex-start; max-width: 100%; }
 
-  /* ── status ── */
-  .status-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
+  .links { display: flex; gap: 18px; font-size: 14px; }
+  .links a { color: var(--ink-2); text-underline-offset: 3px; padding: 12px 0; }
+  .links a:hover { color: var(--magenta); }
 
-  .dot {
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--muted);
-    flex-shrink: 0;
-    transition: background 0.3s;
-  }
-  .dot.connecting { background: #4fc3f7; animation: pulse 1.4s infinite; }
-  .dot.ready      { background: var(--accent); animation: pulse 1.4s infinite; }
-  .dot.sending    { background: var(--accent); animation: pulse 0.6s infinite; }
-  .dot.done       { background: var(--accent); animation: none; }
-  .dot.error      { background: var(--danger); animation: none; }
-
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50%       { opacity: 0.25; }
-  }
-
-  .status-text {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-    transition: color 0.3s;
-  }
-  .status-text.active { color: var(--text); }
-
-  /* ── success view ── */
-  .success {
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    gap: 14px;
-    text-align: center;
-    animation: fadeUp 0.4s ease both;
-  }
-  .success.show { display: flex; }
-
-  .checkmark {
-    width: 56px; height: 56px;
-    border-radius: 50%;
-    border: 2px solid var(--accent);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 24px;
-  }
-
-  .success h2 { font-size: 20px; font-weight: 800; }
-  .success p  {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-    line-height: 1.6;
-  }
-
-  /* ── error view ── */
-  .error-view {
-    display: none;
-    flex-direction: column;
-    align-items: center;
-    gap: 14px;
-    text-align: center;
-  }
-  .error-view.show { display: flex; }
-
-  .error-icon {
-    width: 56px; height: 56px;
-    border-radius: 50%;
-    border: 2px solid var(--danger);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 24px;
-    color: var(--danger);
-  }
-
-  .error-view h2 { font-size: 18px; font-weight: 800; }
-  .error-view p  {
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    color: var(--muted);
-    line-height: 1.6;
-  }
-
-  .hidden { display: none !important; }
-
-  /* ── github link ── */
-  .github-link {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--muted);
-    font-family: 'Space Mono', monospace;
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-decoration: none;
-    transition: border-color 0.2s, color 0.2s;
-    z-index: 10;
-  }
-  .github-link:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .github-link svg {
-    width: 14px; height: 14px;
-    fill: currentColor;
-    flex-shrink: 0;
-  }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none !important; } }
 </style>
 </head>
 <body>
+<main class="sheet">
+  <div class="top"><span>qrslb</span><b id="no">no. ------</b></div>
 
-<div class="card">
-
-  <!-- ── main send view ── -->
-  <div id="main-view" style="display:flex;flex-direction:column;gap:28px">
-
-    <div>
-      <div class="logo">QR Link Bridge</div>
-      <h1>Send a link to<br><span>that screen</span></h1>
+  <!-- send -->
+  <section class="view" id="main-view" aria-labelledby="h-send">
+    <h1 id="h-send"><span class="a">Whisper</span><span class="b">to the</span><em>cat.</em></h1>
+    <div class="status" role="status" aria-live="polite"><span class="dot connecting" id="dot"></span><span id="status-text">Waking the cat…</span></div>
+    <div class="field">
+      <div class="field-row">
+        <label for="link-input">Your link</label>
+        <button class="btn small" id="paste-btn" type="button" hidden>Paste</button>
+      </div>
+      <div class="perch" id="perch-send"><canvas class="cat" id="cat" width="48" height="48" aria-hidden="true"></canvas></div>
+      <textarea id="link-input" placeholder="https://…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="send" disabled></textarea>
     </div>
+    <button class="btn solid" id="send-btn" type="button" disabled onclick="sendLink()">Whisper the link</button>
+  </section>
 
-    <div class="status-bar">
-      <div class="dot connecting" id="dot"></div>
-      <div class="status-text active" id="status-text">Connecting…</div>
-    </div>
+  <!-- sent -->
+  <section class="view" id="success-view" hidden aria-labelledby="h-done">
+    <h1 id="h-done"><span class="a">The cat</span><span class="b">has</span><em class="small">your link.</em></h1>
+    <div class="perch" id="perch-done"></div>
+    <p class="sent" id="sent-url"></p>
+    <p class="note">It's opening on the other screen now. <strong>You can close this tab.</strong></p>
+  </section>
 
-    <div class="input-wrap">
-      <label>Paste your link</label>
-      <textarea
-        id="link-input"
-        placeholder="https://drive.google.com/…"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="off"
-        spellcheck="false"
-        disabled
-      ></textarea>
-    </div>
+  <!-- trouble -->
+  <section class="view" id="error-view" hidden aria-labelledby="error-title">
+    <h1 id="error-title" class="small-h"><span class="a small" id="error-title-text">Something went wrong.</span></h1>
+    <div class="perch" id="perch-error"></div>
+    <p class="note" id="error-desc">Scan the QR code on the other screen again.</p>
+  </section>
 
-    <button class="send-btn" id="send-btn" disabled onclick="sendLink()">
-      Send to desktop →
-    </button>
-
-  </div>
-
-  <!-- ── success view ── -->
-  <div class="success" id="success-view">
-    <div class="checkmark">✓</div>
-    <h2>Link sent!</h2>
-    <p>The desktop opened your link.<br>You can close this tab.</p>
-  </div>
-
-  <!-- ── error view ── -->
-  <div class="error-view" id="error-view">
-    <div class="error-icon">✕</div>
-    <h2 id="error-title">Something went wrong</h2>
-    <p id="error-desc">Please go back and scan the QR again.</p>
-  </div>
-
-</div>
-
+  <nav class="links" aria-label="About QRSLB"><a href="/about">about</a><a href="https://github.com/Vishmayraj/qrslb" target="_blank" rel="noopener">source</a></nav>
+</main>
+<script src="/static/cat.js"></script>
 <script>
 // ─────────────────────────────────────────────────────────────────────────────
 // Config
@@ -360,30 +158,55 @@ let iceCandidateBuffer = [];  // holds ICE that arrives before answer is set
 // UI helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
+const cat = makeCat(document.getElementById('cat'));
+if (sessionId) document.getElementById('no').textContent = 'no. ' + sessionId.slice(0, 6);
+
 function setStatus(text, state = '') {
-  const dot   = document.getElementById('dot');
-  const label = document.getElementById('status-text');
-  dot.className   = 'dot ' + state;
-  label.className = 'status-text' + (state ? ' active' : '');
-  label.textContent = text;
+  document.getElementById('dot').className = 'dot ' + state;
+  document.getElementById('status-text').textContent = text;
+  // the cat waits, perks up when the other screen is there, and listens while you whisper
+  const typing = document.getElementById('link-input').value.trim() !== '';
+  cat.set(state === 'ready' ? (typing ? 'listen' : 'alert') : state === 'sending' ? 'listen' : 'idle');
 }
 
 function enableInput() {
-  document.getElementById('link-input').disabled = false;
-  document.getElementById('link-input').focus();
-  document.getElementById('send-btn').disabled   = false;
+  const input = document.getElementById('link-input');
+  input.disabled = false;
+  input.focus();
+  document.getElementById('send-btn').disabled = false;
+  if (navigator.clipboard && navigator.clipboard.readText) document.getElementById('paste-btn').hidden = false;
 }
+document.getElementById('link-input').addEventListener('input', (e) => {
+  if (!document.getElementById('send-btn').disabled) cat.set(e.target.value.trim() ? 'listen' : 'alert');
+});
+document.getElementById('link-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!document.getElementById('send-btn').disabled) sendLink(); }
+});
+document.getElementById('paste-btn').addEventListener('click', async () => {
+  const input = document.getElementById('link-input');
+  try {
+    const text = (await navigator.clipboard.readText()).trim();
+    if (text) { input.value = text; input.dispatchEvent(new Event('input')); }
+  } catch (_) { /* the phone said no: typing still works */ }
+  input.focus();
+});
 
+function showOnly(id) {
+  for (const v of ['main-view', 'success-view', 'error-view']) document.getElementById(v).hidden = v !== id;
+  const perch = { 'main-view': 'perch-send', 'success-view': 'perch-done', 'error-view': 'perch-error' }[id];
+  document.getElementById(perch).appendChild(document.getElementById('cat'));   // the cat follows you
+}
 function showSuccess() {
-  document.getElementById('main-view').style.display  = 'none';
-  document.getElementById('success-view').classList.add('show');
+  document.getElementById('sent-url').textContent = document.getElementById('link-input').value.trim();
+  showOnly('success-view');
+  cat.set('letter');
 }
-
 function showError(title, desc) {
-  document.getElementById('main-view').style.display = 'none';
-  document.getElementById('error-view').classList.add('show');
-  document.getElementById('error-title').textContent = title;
-  document.getElementById('error-desc').textContent  = desc;
+  if (!document.getElementById('success-view').hidden) return;   // the link already arrived: keep saying so
+  document.getElementById('error-title-text').textContent = title;
+  document.getElementById('error-desc').textContent = desc;
+  showOnly('error-view');
+  cat.set('sleep');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -395,16 +218,16 @@ function sendLink() {
 
   // Validate URL
   if (!/^https?:\/\//i.test(raw)) {
-    setStatus('URL must start with http:// or https://', 'error');
+    setStatus('A link starts with http:// or https://', 'error');
     return;
   }
 
   if (!dc || dc.readyState !== 'open') {
-    setStatus('Not connected — please retry', 'error');
+    setStatus('Not connected yet. Try again in a moment.', 'error');
     return;
   }
 
-  setStatus('Sending…', 'sending');
+  setStatus('Whispering…', 'sending');
   document.getElementById('send-btn').disabled = true;
 
   dc.send(JSON.stringify({ type: 'link', url: raw }));
@@ -423,7 +246,7 @@ function createPeerConnection() {
   dc = pc.createDataChannel('link');
 
   dc.onopen = () => {
-    setStatus('Ready — paste your link', 'ready');
+    setStatus('The cat is listening.', 'ready');
     enableInput();
   };
 
@@ -435,8 +258,8 @@ function createPeerConnection() {
   };
 
   dc.onclose = () => {
-    if (!document.getElementById('success-view').classList.contains('show')) {
-      setStatus('Connection closed', 'error');
+    if (document.getElementById('success-view').hidden) {
+      setStatus('The line went quiet. Scan the QR again.', 'error');
     }
   };
 
@@ -486,7 +309,7 @@ function connectWS() {
   ws = new WebSocket(`${WS_BASE}/ws/${sessionId}/phone`);
 
   ws.onopen = () => {
-    setStatus('Waiting for desktop…', 'connecting');
+    setStatus('Waiting for the other screen…', 'connecting');
     // Tell server this side's message loop is live.
     // Server will fire peer_joined once both sides have sent ready.
     wsSend({ type: 'ready' });
@@ -497,11 +320,11 @@ function connectWS() {
 
     switch (msg.type) {
       case 'connected':
-        setStatus('Waiting for desktop…', 'connecting');
+        setStatus('Waiting for the other screen…', 'connecting');
         break;
       case 'peer_joined':
         // Both sides ready — phone creates offer
-        setStatus('Establishing connection…', 'connecting');
+        setStatus('Finding the other screen…', 'connecting');
         await startOffer();
         break;
       case 'answer':
@@ -515,16 +338,16 @@ function connectWS() {
         ws.close();
         break;
       case 'peer_left':
-        showError('Desktop disconnected', 'The desktop page was closed. Please scan the QR again.');
+        showError('The other screen closed.', 'Scan the QR code again to start over.');
         break;
       case 'error':
-        showError('Error', msg.message);
+        showError('That didn\'t work.', msg.message);
         break;
     }
   };
 
   ws.onerror = () => {
-    showError('Connection failed', 'Could not reach the server. Please try again.');
+    showError('Lost the server.', 'Check your connection, then scan the QR code again.');
   };
 }
 
@@ -535,7 +358,7 @@ function connectWS() {
 async function init() {
   // No session ID in URL
   if (!sessionId) {
-    showError('No session found', 'Scan the QR code on the desktop to get started.');
+    showError('No cat here yet.', 'Scan the QR code on the other screen to start.');
     return;
   }
 
@@ -545,11 +368,11 @@ async function init() {
     const data = await res.json();
 
     if (!data.valid) {
-      showError('Session expired', 'This QR code is no longer valid. Ask for a new one.');
+      showError('That QR code ran out.', 'Each code lasts a few minutes. Reload the other screen for a fresh one.');
       return;
     }
   } catch (_) {
-    showError('Server unreachable', 'Could not connect to the server. Please try again.');
+    showError('Lost the server.', 'Check your connection, then scan the QR code again.');
     return;
   }
 
@@ -565,12 +388,5 @@ async function init() {
 
 init();
 </script>
-<a class="github-link" href="https://github.com/Vishmayraj/qrslb" target="_blank" rel="noopener">
-  <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
-  </svg>
-  Vishmayraj / qrslb
-</a>
-
 </body>
 </html>
