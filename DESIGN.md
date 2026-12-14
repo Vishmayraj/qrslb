@@ -193,7 +193,7 @@ A square dot then a short sentence, tilted -1°. The dot's colour says whose mov
 The received link on a slip of Note Paper with a dashed amber border, turned 2.5°, the full URL breaking anywhere so it never overflows.
 
 ### The Cat (signature)
-A 48×48 pixel sprite drawn by code at 10fps: idle with a paw that bats the QR, alert when a phone arrives, listening with cyan whisper arcs, carrying an envelope when the link lands and then, after four seconds, curled up asleep with its tail wrapped round (the one pose added to the original drawing), asleep sitting up with z's when the session expires. It is the centre of the poster and the first thing the eye lands on.
+A 48×48 pixel sprite drawn by code at 10fps: idle with a paw that bats the QR, alert when a phone arrives, listening with cyan whisper arcs, curled up asleep across the whole bottom of the poster once something arrives (the one pose added to the original drawing; the envelope pose is no longer used on the poster), asleep sitting up with z's when the session expires. It is the centre of the poster and the first thing the eye lands on.
 
 ### The Phone Page (`/phone`)
 The poster's other half, in the hand that scanned it: the whole screen is Poster White, with no street behind it. The same pixel face and the same accents, sized in px for a phone (headline 52 to 76px, "cat." 72 to 112px). The headline sits top left, hand-tilted like the poster's. The link box and the main button sit at the bottom, in thumb reach, with the session number top right.
@@ -222,3 +222,7 @@ It hangs on a string from the oden stall's roof and glints once every 14 seconds
 - **Don't** round corners, add gradients or drop shadows on the poster.
 - **Don't** use violet or lavender anywhere.
 - **Don't** pixelate the street or render the poster realistically; the two materials stay apart.
+
+### The received poster
+
+Top to bottom: the heading ("The cat brought you something."), then one wide dashed amber box with the start of what came (two lines at most, cut with an ellipsis), then a row of small buttons (Open link or Copy text, and New whisper). The sleeping cat fills the lower half. A footer runs along the bottom of the poster in every state: one plain line ("Nothing you send is kept, not even by the cat.") with the about and source links on the right.

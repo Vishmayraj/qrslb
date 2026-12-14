@@ -196,13 +196,18 @@
   .dot.ok      { background: var(--amber); }
   .dot.error   { background: var(--magenta); animation: none; }
 
-  .time { right: 6cqw; top: 122.5cqw; width: 34cqw; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2cqw; font-size: 3.6cqw; color: var(--ink-2); transform: rotate(2deg); }
+  .time { right: 6cqw; top: 117.5cqw; width: 34cqw; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2cqw; font-size: 3.6cqw; color: var(--ink-2); transform: rotate(2deg); }
   .bar { height: 1.6cqw; background: #EDEDF0; }
   .bar span { display: block; height: 100%; width: 100%; background: var(--amber); transition: width 1s steps(4); }
   #timer { font-variant-numeric: tabular-nums; color: var(--ink); }
 
-  .links { left: 6cqw; top: 122cqw; display: flex; gap: 4cqw; font-size: 3.6cqw; }
-  .links a { color: var(--ink-2); text-underline-offset: .8cqw; }
+  .foot {
+    left: 6cqw; right: 6cqw; bottom: 3.2cqw; display: flex; justify-content: space-between; align-items: baseline; gap: 3cqw;
+    padding-top: 1.8cqw; border-top: .4cqw solid #EDEDF0; font-size: 2.9cqw; white-space: nowrap; color: var(--ink-2);
+  }
+  .foot p { margin: 0; }
+  .links { display: flex; gap: 3.4cqw; flex: none; }
+  .links a { color: var(--ink); text-underline-offset: .8cqw; }
   .links a:hover { color: var(--magenta); }
 
   .retry { right: 6cqw; top: 86cqw; }
@@ -222,15 +227,18 @@
   .t.done span:nth-child(1) { font-size: 8.6cqw; color: var(--ink); font-weight: 700; margin: 0; }
   .t.done span:nth-child(2) { font-size: 8.6cqw; color: var(--ink); font-weight: 700; margin-left: 9cqw; }
   .t.done em { display: inline; font-size: 1em; margin: 0; }
+  /* the start of what came, as much as two lines hold; the buttons take it from there */
   #opened-url {
-    left: 50cqw; top: 34cqw; width: 44cqw; max-height: 34cqw; overflow: auto;
+    left: 8.6cqw; right: 8.6cqw; top: 31cqw; margin: 0;
     font-size: 3.8cqw; line-height: 1.45; word-break: break-all;
-    border: .7cqw dashed var(--amber); padding: 2.4cqw; background: #FFFDF5;
-    transform: rotate(2.5deg);
+    background: #FFFDF5; box-shadow: 0 0 0 2.2cqw #FFFDF5; outline: .7cqw dashed var(--amber); outline-offset: 2.2cqw;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   }
-  #opened-url.text { word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; }
-  #success-view .btns { right: 6cqw; top: 74cqw; }
-  .note { left: 6cqw; top: 111cqw; width: 88cqw; font-size: 3.4cqw; color: var(--ink-2); }
+  #opened-url.text { word-break: normal; overflow-wrap: anywhere; }
+  #success-view .btns { left: 6cqw; top: 46cqw; flex-direction: row; align-items: center; gap: 2cqw; }
+  #success-view .btn { font-size: 3.4cqw; padding: 1.2cqw 2.6cqw; border-width: .6cqw; }
+  .note { left: 6cqw; top: 55cqw; width: 88cqw; font-size: 3cqw; color: var(--ink-2); }
+  body[data-state="received"] .cat { left: 0; top: 17cqw; width: 100cqw; height: 100cqw; }   /* asleep across the bottom */
 
 
   @media (prefers-reduced-motion: reduce) {
@@ -286,7 +294,10 @@
     </div>
 
     <canvas class="cat" id="cat" width="48" height="48" aria-hidden="true"></canvas>
-    <nav class="links" aria-label="About this poster"><a href="/about">about</a><a href="https://github.com/Vishmayraj/qrslb" target="_blank" rel="noopener">source</a></nav>
+    <footer class="foot">
+      <p>Nothing you send is kept, not even by the cat.</p>
+      <nav class="links" aria-label="About this poster"><a href="/about">about</a><a href="https://github.com/Vishmayraj/qrslb" target="_blank" rel="noopener">source</a></nav>
+    </footer>
   </main>
 </div>
 </div>
@@ -346,8 +357,7 @@ function pose(mode, t) {
     P.hx = 2; P.hy = (t % 3) < 1.5 ? 0 : 1; P.earR = [2, 2]; P.whisper = true;
     if ((t % 2.6) < .15) P.earR = [3, 3];
   } else if (mode === 'letter') {
-    if (t < 4) { P.hy = -1; P.letter = true; P.sparkle = (t % 1) < .6; P.tail = t * 3.5; P.tailAmp = 3; }
-    else { P.curl = true; P.sleep = true; P.tailAmp = .5; P.tail = t * .6; P.breathe = Math.sin(t * 2.2); }   // then curls up and naps
+    P.curl = true; P.sleep = true; P.tailAmp = .5; P.tail = t * .6; P.breathe = Math.sin(t * 2.2);   // curled up asleep across the bottom
   } else if (mode === 'sleep') {
     P.hy = 3; P.hx = -1; P.sleep = true; P.tailAmp = .4; P.tail = t * .5;
   }
