@@ -1,4 +1,4 @@
-import uuid
+import secrets
 import time
 from typing import Optional
 
@@ -7,6 +7,8 @@ from typing import Optional
 # ---------------------------------------------------------------------------
 
 SESSION_TTL_SECONDS = 600  # 10 minutes
+MAX_SESSIONS = 5000        # a free instance's memory is small; refuse new sessions past this
+SESSION_ID_HEX = 32        # 128 bits: not guessable
 
 
 # ---------------------------------------------------------------------------
@@ -38,7 +40,13 @@ def create_session() -> dict:
     Create a new session and return it.
     Called by POST /session.
     """
-    session_id = uuid.uuid4().hex[:8]          # e.g. "a3f9c1b2"
+    if len(_sessions) >= MAX_SESSIONS:
+        cleanup_expired()
+        if len(_sessions) >= MAX_SESSIONS:
+            return None
+    session_id = secrets.token_hex(SESSION_ID_HEX // 2)
+    while session_id in _sessions:             # never overwrite a live session
+        session_id = secrets.token_hex(SESSION_ID_HEX // 2)
     session = {
         "id":         session_id,
         "state":      State.CREATED,
@@ -46,6 +54,8 @@ def create_session() -> dict:
         "expires_at": time.time() + SESSION_TTL_SECONDS,
         "desktop_ws": None,                    # WebSocket object (set later)
         "phone_ws":   None,                    # WebSocket object (set later)
+        "claimed":    set(),                   # roles that have joined once; a role can't be taken over later
+        "ice_calls":  0,                       # /ice-config calls made for this session
     }
     _sessions[session_id] = session
     return session
@@ -92,6 +102,13 @@ def attach_websocket(session_id: str, role: str, ws) -> None:
     elif role == "phone":
         session["phone_ws"] = ws
         session["state"] = State.PAIRED
+    session.setdefault("claimed", set()).add(role)
+
+
+def is_claimed(session_id: str, role: str) -> bool:
+    """True once a role has joined this session: a second phone (or desktop) is never let in."""
+    session = _sessions.get(session_id)
+    return bool(session) and role in session.get("claimed", ())
 
 
 def detach_websocket(session_id: str, role: str) -> None:

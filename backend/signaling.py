@@ -9,6 +9,11 @@ from backend import session_manager as sm
 # ---------------------------------------------------------------------------
 
 RELAY_TYPES = {"offer", "answer", "ice", "ready", "done"}
+ROLE_TYPES = {                                   # who may send what
+    "desktop": {"answer", "ice", "ready", "done"},
+    "phone":   {"offer", "ice", "ready"},
+}
+RATE_WINDOW, RATE_MAX = 10.0, 80                 # messages per window, per connection (ICE is bursty)
 
 
 # ---------------------------------------------------------------------------
@@ -65,35 +70,55 @@ async def handle_websocket(ws: WebSocket, session_id: str, role: str) -> None:
         await ws.close()
         return
 
-    # -- 3. Prevent duplicate connections for same role
-    if session[f"{role}_ws"] is not None:
+    # -- 3. Same-origin only: other sites can't use this as a relay (non-browsers can forge Origin; the
+    #       phone-to-desktop key carried in the QR's #fragment is what actually stops a stranger)
+    origin = ws.headers.get("origin", "")
+    host = ws.headers.get("host", "")
+    if not origin or origin.split("://", 1)[-1] != host:
+        await ws.close(code=4403)
+        return
+
+    # -- 4. One desktop and one phone per session, ever: a role that has joined can't be taken over,
+    #       not even after it disconnects
+    if session[f"{role}_ws"] is not None or sm.is_claimed(session_id, role):
         await ws.accept()
         await _send_error(ws, "ALREADY_CONNECTED", f"{role} already connected")
         await ws.close()
         return
 
-    # -- 4. Accept + register
+    # -- 5. Accept + register
     await ws.accept()
     sm.attach_websocket(session_id, role, ws)
     await _send(ws, {"type": "connected", "role": role, "session_id": session_id})
 
     _log(session_id, f"{role}_connected")
 
-    # -- 5. Message loop
+    # -- 6. Message loop
+    times: list[float] = []
     try:
         while True:
             raw = await ws.receive_text()
+
+            now = time.monotonic()
+            times = [t for t in times if now - t < RATE_WINDOW] + [now]
+            if len(times) > RATE_MAX:
+                _log(session_id, f"{role}_rate_limited")
+                await ws.close(code=4429)
+                break
 
             try:
                 msg = json.loads(raw)
             except json.JSONDecodeError:
                 await _send_error(ws, "BAD_JSON", "message must be valid JSON")
                 continue
+            if not isinstance(msg, dict):
+                await _send_error(ws, "BAD_JSON", "message must be a JSON object")
+                continue
 
             msg_type = msg.get("type")
 
-            if msg_type not in RELAY_TYPES:
-                await _send_error(ws, "UNKNOWN_TYPE", f"unknown type: {msg_type}")
+            if msg_type not in RELAY_TYPES or msg_type not in ROLE_TYPES[role]:
+                await _send_error(ws, "UNKNOWN_TYPE", "unknown or not allowed message type")
                 continue
 
             session = sm.get_session(session_id)

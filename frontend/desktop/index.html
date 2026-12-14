@@ -820,6 +820,7 @@ function createPeerConnection() {
         if (typeof e.data !== 'string' || e.data.length > 16384) return;   // a message is a few KB at most
         const msg = JSON.parse(e.data);
         if (!msg || document.getElementById('success-view').classList.contains('show')) return;   // one whisper a session
+        if (!whisperKey || msg.k !== whisperKey) return;                // not from the phone that scanned this QR
         if (msg.type === 'link') {
           const url = safeLink(msg.url);
           if (!url) return;
@@ -931,22 +932,33 @@ function connectWS() {
 // Session bootstrap
 // ─────────────────────────────────────────────────────────────────────────────
 
+// A secret only the scanned QR carries: it rides in the URL's #fragment, which browsers never send to the
+// server, and comes back inside the encrypted DataChannel. Without it a message is ignored.
+let whisperKey = '';
+function newKey() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 async function initSession() {
   try {
-    // Fetch ICE config — fallback to STUN if anything goes wrong
-    try {
-      const iceRes = await fetch('/ice-config');
-      if (iceRes.ok) ICE_CONFIG = await iceRes.json();
-    } catch (_) { /* keep default STUN config */ }
-
     const res  = await fetch('/session', { method: 'POST' });
+    if (!res.ok) throw new Error('session ' + res.status);
     const data = await res.json();
 
     sessionId = data.session_id;
+    whisperKey = newKey();
+
+    // Fetch ICE config for this session — fallback to STUN if anything goes wrong
+    try {
+      const iceRes = await fetch('/ice-config?session=' + encodeURIComponent(sessionId));
+      if (iceRes.ok) ICE_CONFIG = await iceRes.json();
+    } catch (_) { /* keep default STUN config */ }
+
     document.getElementById('poster-no').textContent = sessionId.slice(0, 4).toUpperCase();
 
     // Build full URL for QR
-    const qrUrl = `${BASE_URL}${data.qr_payload}`;
+    const qrUrl = `${BASE_URL}${data.qr_payload}#k=${whisperKey}`;
 
     showQR(qrUrl);
     startTimer(data.expires_in);

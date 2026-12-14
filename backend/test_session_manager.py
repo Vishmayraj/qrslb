@@ -52,15 +52,15 @@ def clear_sessions():
 
 class TestCreateSession:
 
-    def test_id_matches_8_char_hex_format(self):
+    def test_id_matches_32_char_hex_format(self):
         """
         The session ID format is validated by regex on every HTTP and WS route.
-        If create_session() produces an ID that doesn't match ^[0-9a-f]{8}$,
+        If create_session() produces an ID that doesn't match ^[0-9a-f]{32}$,
         the server silently rejects its own sessions — a catastrophic silent bug.
         """
         session = create_session()
-        assert re.match(r'^[0-9a-f]{8}$', session["id"]), (
-            f"Session ID '{session['id']}' does not match expected 8-char hex format"
+        assert re.match(r'^[0-9a-f]{32}$', session["id"]), (
+            f"Session ID '{session['id']}' does not match expected 32-char hex format"
         )
 
     def test_initial_state_is_created(self):
@@ -102,7 +102,7 @@ class TestCreateSession:
 
     def test_bulk_ids_are_unique(self):
         """
-        uuid4().hex[:8] gives ~4 billion possibilities. Collision is astronomically
+        secrets.token_hex(16) gives 2^128 possibilities. Collision is astronomically
         unlikely but this documents the expectation. If the ID generation strategy
         ever changes, this test catches regressions immediately.
         """
@@ -405,3 +405,26 @@ class TestCleanupExpired:
         removed = cleanup_expired()
 
         assert removed == 0
+
+# ---------------------------------------------------------------------------
+# Hardening (security review, Dec 2026)
+# ---------------------------------------------------------------------------
+
+class TestHardening:
+    def setup_method(self):
+        _sessions.clear()
+
+    def test_a_role_cannot_be_taken_over_after_it_leaves(self):
+        s = create_session()
+        attach_websocket(s["id"], "phone", object())
+        detach_websocket(s["id"], "phone")
+        assert sm.is_claimed(s["id"], "phone")
+        assert not sm.is_claimed(s["id"], "desktop")
+
+    def test_refuses_new_sessions_when_full(self, monkeypatch):
+        monkeypatch.setattr(sm, "MAX_SESSIONS", 3)
+        assert all(create_session() for _ in range(3))
+        assert create_session() is None
+
+    def test_ids_are_128_bit(self):
+        assert len(create_session()["id"]) == 32

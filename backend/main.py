@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, WebSocket, HTTPException
+from fastapi import FastAPI, WebSocket, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,10 +18,28 @@ from backend.signaling import handle_websocket
 
 
 # ---------------------------------------------------------------------------
-# Session ID validator — must be exactly 8 hex chars, nothing else accepted
+# Session ID validator — must be exactly 32 hex chars, nothing else accepted
 # ---------------------------------------------------------------------------
 
-SESSION_ID_RE = re.compile(r'^[0-9a-f]{8}$')
+SESSION_ID_RE = re.compile(r'^[0-9a-f]{32}$')
+
+
+# ---------------------------------------------------------------------------
+# A small per-IP rate limit (in memory: one instance is all this runs on)
+# ---------------------------------------------------------------------------
+
+_hits: dict[tuple[str, str], list[float]] = {}
+
+def _limited(request: Request, bucket: str, per_minute: int) -> bool:
+    ip = request.client.host if request.client else "?"
+    now = time.monotonic()
+    key = (bucket, ip)
+    hits = [t for t in _hits.get(key, []) if now - t < 60] + [now]
+    _hits[key] = hits
+    if len(_hits) > 20000:                       # forget idle callers so this can't grow without bound
+        for k in [k for k, v in _hits.items() if now - v[-1] > 60]:
+            del _hits[k]
+    return len(hits) > per_minute
 
 def _valid_session_id(sid: str) -> bool:
     return bool(SESSION_ID_RE.match(sid))
@@ -35,6 +53,9 @@ async def _cleanup_loop():
     while True:
         await asyncio.sleep(60)
         removed = sm.cleanup_expired()
+        now = time.monotonic()
+        for k in [k for k, v in _hits.items() if now - v[-1] > 60]:
+            del _hits[k]
         if removed:
             print(f"[cleanup] removed {removed} expired session(s)")
 
@@ -61,9 +82,9 @@ app = FastAPI(
     openapi_url=None,
 )
 
-# CORS — only allow requests from the app's own origin
+# CORS — only allow requests from the app's own origin (fails closed: set ALLOWED_ORIGIN for another host)
 # On Render this is your *.onrender.com domain
-ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "*")
+ALLOWED_ORIGIN = os.getenv("ALLOWED_ORIGIN", "https://qrslb.onrender.com")
 
 app.add_middleware(
     CORSMiddleware,
@@ -71,6 +92,37 @@ app.add_middleware(
     allow_methods=["GET", "POST", "HEAD"],
     allow_headers=["*"],
 )
+
+
+# ---------------------------------------------------------------------------
+# Security headers. 'unsafe-inline' is still needed for the pages' inline scripts and styles;
+# data: is the QR image, blob: the street's walkers.
+# ---------------------------------------------------------------------------
+
+CSP = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cloud.umami.is",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src https://fonts.gstatic.com",
+    "img-src 'self' data: blob:",
+    "connect-src 'self' https://cloud.umami.is https://gateway.umami.is https://api-gateway.umami.dev",
+    "frame-ancestors 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "object-src 'none'",
+])
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers["Content-Security-Policy"] = CSP
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), clipboard-read=(self), clipboard-write=(self)"
+    if request.url.path.startswith("/static/"):
+        resp.headers.setdefault("Cache-Control", "public, max-age=86400")
+    return resp
 
 
 # ---------------------------------------------------------------------------
@@ -118,11 +170,18 @@ FALLBACK_ICE = {
     ]
 }
 
+ICE_CALLS_PER_SESSION = 2   # one for the desktop, one for the phone
+
 @app.get("/ice-config")
-async def ice_config():
+async def ice_config(request: Request, session: str = ""):
     api_key = os.getenv("METERED_API_KEY")
     if not api_key:
         return JSONResponse(FALLBACK_ICE)
+    # TURN credentials only for a live session, twice at most, and not too often from one address
+    s = sm.get_session(session) if _valid_session_id(session) else None
+    if s is None or s.get("ice_calls", 0) >= ICE_CALLS_PER_SESSION or _limited(request, "ice", 10):
+        return JSONResponse(FALLBACK_ICE)
+    s["ice_calls"] = s.get("ice_calls", 0) + 1
 
     metered_domain = os.getenv("METERED_DOMAIN", "qrslb.metered.live")
 
@@ -134,8 +193,11 @@ async def ice_config():
             )
             resp.raise_for_status()
             return JSONResponse({"iceServers": resp.json()})
+    except httpx.HTTPStatusError as e:      # never print e itself: its message carries the URL, and the URL the key
+        print(f"[ice-config] Metered returned {e.response.status_code}, falling back to STUN")
+        return JSONResponse(FALLBACK_ICE)
     except Exception as e:
-        print(f"[ice-config] Metered fetch failed: {e}, falling back to STUN")
+        print(f"[ice-config] Metered fetch failed ({type(e).__name__}), falling back to STUN")
         return JSONResponse(FALLBACK_ICE)
 
 
@@ -144,8 +206,12 @@ async def ice_config():
 # ---------------------------------------------------------------------------
 
 @app.post("/session")
-async def create_session():
+async def create_session(request: Request):
+    if _limited(request, "session", 12):
+        return JSONResponse({"error": "too many sessions, try again in a minute"}, status_code=429)
     session = sm.create_session()
+    if session is None:
+        return JSONResponse({"error": "busy, try again shortly"}, status_code=503)
     return JSONResponse({
         "session_id": session["id"],
         "expires_in": sm.SESSION_TTL_SECONDS,
@@ -154,8 +220,10 @@ async def create_session():
 
 
 @app.get("/session/{session_id}")
-async def check_session(session_id: str):
-    # Reject anything that isn't 8 hex chars — no traversal, no injection
+async def check_session(request: Request, session_id: str):
+    if _limited(request, "check", 30):
+        return JSONResponse({"valid": False}, status_code=429)
+    # Reject anything that isn't 32 hex chars — no traversal, no injection
     if not _valid_session_id(session_id):
         return JSONResponse({"valid": False})
     session = sm.get_session(session_id)
@@ -184,12 +252,5 @@ async def websocket_endpoint(ws: WebSocket, session_id: str, role: str):
 
 @app.api_route("/health", methods=["GET", "HEAD"])
 async def health():
-    now = time.time()
-    sessions = list(sm._sessions.values())
-    return JSONResponse({
-        "status":           "ok",
-        "sessions_active":  len(sessions),
-        "sessions_waiting": sum(1 for s in sessions if s["state"] == sm.State.WAITING),
-        "sessions_paired":  sum(1 for s in sessions if s["state"] == sm.State.PAIRED),
-        "uptime_seconds":   round(now - _start_time),
-    })
+    # status only: live session counts would help someone time a guessing attack
+    return JSONResponse({"status": "ok", "uptime_seconds": round(time.time() - _start_time)})

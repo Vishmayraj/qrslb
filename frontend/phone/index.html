@@ -148,6 +148,7 @@ let ICE_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 // ─────────────────────────────────────────────────────────────────────────────
 
 const sessionId = new URLSearchParams(window.location.search).get('session');
+const whisperKey = new URLSearchParams(window.location.hash.slice(1)).get('k') || '';   // only the scanned QR has it
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State
@@ -246,7 +247,7 @@ function sendLink() {
   document.getElementById('send-btn').disabled = true;
 
   sentKind = msg.type;
-  dc.send(JSON.stringify(msg));
+  dc.send(JSON.stringify({ ...msg, k: whisperKey }));
 
   // Wait for ack from desktop (handled in dc.onmessage)
 }
@@ -372,11 +373,12 @@ function connectWS() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 async function init() {
-  // No session ID in URL
-  if (!sessionId) {
+  // No session ID in URL, or not one this server makes, or no key from the QR
+  if (!sessionId || !/^[0-9a-f]{32}$/.test(sessionId) || !/^[A-Za-z0-9_-]{16,64}$/.test(whisperKey)) {
     showError('No cat here yet.', 'Scan the QR code on the other screen to start.');
     return;
   }
+  if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);   // keep the key out of history
 
   // Validate session is still alive
   try {
@@ -394,7 +396,7 @@ async function init() {
 
   // Fetch ICE config (includes TURN if configured on server)
   try {
-    const iceRes = await fetch('/ice-config');
+    const iceRes = await fetch('/ice-config?session=' + encodeURIComponent(sessionId));
     if (iceRes.ok) ICE_CONFIG = await iceRes.json();
   } catch (_) { /* keep default STUN config */ }
 
