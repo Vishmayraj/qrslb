@@ -122,7 +122,9 @@ async def security_headers(request: Request, call_next):
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), clipboard-read=(self), clipboard-write=(self)"
     if request.url.path.startswith("/static/"):
-        resp.headers.setdefault("Cache-Control", "public, max-age=86400")
+        # the layer lists change with every re-render: always ask (a 304 when unchanged); pictures and videos for an hour
+        fresh = request.url.path.endswith(".json")
+        resp.headers.setdefault("Cache-Control", "no-cache" if fresh else "public, max-age=3600")
     return resp
 
 

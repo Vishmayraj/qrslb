@@ -59,19 +59,20 @@ def pack(frames, meta, name, depths=None):
     x, y, rw, rh = meta['rect']                          # % of the plate; narrow to the box
     rect = [x + box[0] / W * rw, y + box[1] / H * rh, (box[2] - box[0]) / W * rw, (box[3] - box[1]) / H * rh]
     fps = meta['fps']
+    long_ = len(out) > 300                               # a walk across the whole street: fogged and blurred, so lighter
     # the video: every frame, through Blender's FFmpeg (queued, encoded together at the end)
     d = os.path.join(TMP, name); os.makedirs(d, exist_ok=True)
     pngs = []
     for i, im in enumerate(out):
         f = os.path.join(d, f"{i:04d}.png"); im.save(f, compress_level=1); pngs.append(f.replace('\\', '/'))
-    JOBS.append(dict(frames=pngs, out=os.path.join(DST, name + '.webm').replace('\\', '/'), fps=fps,
-                     crf=meta.get('crf', 'MEDIUM')))
-    # the fallback: half the frames, lighter
-    step = 2 if fps >= 24 else 1
+    JOBS.append(dict(frames=pngs, out=os.path.abspath(os.path.join(DST, name + '.webm')).replace('\\', '/'), fps=fps,
+                     crf=meta.get('crf', 'LOW' if long_ else 'MEDIUM')))
+    # the fallback: half the frames (a third for the long walks), lighter
+    step = (3 if long_ else 2) if fps >= 24 else 1
     lite = out[::step]
     path = os.path.join(DST, name + '.webp')
     dur = int(1000 * step / fps)
-    lite[0].save(path, save_all=True, append_images=lite[1:], duration=dur, loop=0, quality=55, method=6, alpha_quality=50,
+    lite[0].save(path, save_all=True, append_images=lite[1:], duration=dur, loop=0, quality=45 if long_ else 55, method=6, alpha_quality=50,
                  lossless=False, allow_mixed=True)
     print("PACKED", name, len(out), out[0].size, f"webp {os.path.getsize(path) / 1024:.0f} KB")
     return dict(src=f"/static/life/{name}.webp", webm=f"/static/life/{name}.webm", rect=[round(v, 3) for v in rect],
@@ -113,7 +114,7 @@ if os.path.exists(gl):
     print("GLASS packed", life['glass']['rect'])
 if JOBS:
     jf = os.path.join(TMP, 'jobs.json'); json.dump(JOBS, open(jf, 'w'))
-    res = subprocess.run([BLENDER, '-b', '--factory-startup', '--python', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'encode_webm.py'), '--', jf],
+    res = subprocess.run([BLENDER, '-b', '--factory-startup', '--python-exit-code', '1', '--python', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'encode_webm.py'), '--', jf],
                          capture_output=True, text=True)
     for line in res.stdout.splitlines():
         if line.startswith('WEBM'): print(line)

@@ -2,82 +2,113 @@
  "walkers": [
   {
    "src": "/static/life/courier.webp",
+   "webm": "/static/life/courier.webm",
    "rect": [
     43.249,
-    60.512,
+    60.568,
     16.455,
     39.488
    ],
-   "ms": 29299,
+   "ms": 29375,
    "who": "courier"
   },
   {
    "src": "/static/life/grandmother.webp",
+   "webm": "/static/life/grandmother.webm",
    "rect": [
     51.675,
-    61.197,
+    61.142,
     15.137,
-    38.803
+    38.914
    ],
-   "ms": 36354,
+   "ms": 36458,
    "who": "grandmother"
   },
   {
    "src": "/static/life/office_worker.webp",
+   "webm": "/static/life/office_worker.webm",
    "rect": [
     41.411,
-    60.521,
+    60.577,
     16.539,
     39.479
    ],
-   "ms": 40255,
+   "ms": 40417,
    "who": "office_worker"
   },
   {
    "src": "/static/life/salaryman.webp",
+   "webm": "/static/life/salaryman.webm",
    "rect": [
     49.786,
-    59.615,
+    59.671,
     17.556,
     40.385
    ],
-   "ms": 34279,
+   "ms": 34375,
    "who": "salaryman"
   },
   {
    "src": "/static/life/student.webp",
+   "webm": "/static/life/student.webm",
    "rect": [
     41.437,
     61.756,
-    14.4,
+    14.434,
     38.244
    ],
-   "ms": 32951,
+   "ms": 33083,
    "who": "student"
   }
  ],
  "loops": [
   {
    "src": "/static/life/stall.webp",
+   "webm": "/static/life/stall.webm",
    "rect": [
     23.412,
     71.355,
     21.241,
     23.569
    ],
-   "ms": 3984,
+   "ms": 8000,
    "name": "stall"
   },
   {
-   "src": "/static/life/cats.webp",
+   "src": "/static/life/hover.webp",
+   "webm": "/static/life/hover.webm",
    "rect": [
-    24.6,
-    81.399,
-    19.665,
-    18.601
+    45.683,
+    34.099,
+    7.271,
+    5.438
    ],
-   "ms": 5976,
-   "name": "cats"
+   "ms": 4000,
+   "name": "hover"
+  },
+  {
+   "src": "/static/life/sphynx.webp",
+   "webm": "/static/life/sphynx.webm",
+   "rect": [
+    27.283,
+    40.967,
+    4.866,
+    9.025
+   ],
+   "ms": 4000,
+   "name": "sphynx"
+  },
+  {
+   "src": "/static/life/black.webp",
+   "webm": "/static/life/black.webm",
+   "rect": [
+    25.568,
+    79.014,
+    13.347,
+    15.889
+   ],
+   "ms": 6000,
+   "name": "black"
   }
  ],
  "glass": {
@@ -93,13 +124,14 @@
  "sky": [
   {
    "src": "/static/life/drone.webp",
+   "webm": "/static/life/drone.webm",
    "rect": [
-    48.003,
+    47.961,
     0.0,
-    8.167,
+    8.196,
     44.845
    ],
-   "ms": 16268,
+   "ms": 16375,
    "name": "drone"
   }
  ]
