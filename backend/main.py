@@ -7,7 +7,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, WebSocket, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response, FileResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -161,6 +161,53 @@ async def serve_world():
     if not WORLD_HTML.exists():
         raise HTTPException(status_code=404, detail="World page not found")
     return HTMLResponse(content=WORLD_HTML.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------------------
+# For search engines and AI assistants: what the site is, and which pages to read
+# ---------------------------------------------------------------------------
+
+PUBLIC_PAGES = ("/", "/about", "/world")
+
+
+@app.get("/robots.txt", response_class=PlainTextResponse)
+async def robots():
+    # /phone only works with a key from a scanned QR, and the API is not for crawling
+    return (f"User-agent: *\nAllow: /\nDisallow: /phone\nDisallow: /session/\nDisallow: /ice-config\nDisallow: /ws/\n\n"
+            f"Sitemap: {ALLOWED_ORIGIN}/sitemap.xml\n")
+
+
+@app.get("/sitemap.xml")
+async def sitemap():
+    urls = "".join(f"<url><loc>{ALLOWED_ORIGIN}{p}</loc></url>" for p in PUBLIC_PAGES)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>'
+    return Response(content=xml, media_type="application/xml")
+
+
+@app.get("/llms.txt", response_class=PlainTextResponse)
+async def llms():
+    return f"""# QRSLB
+
+> QRSLB (QR Secure Link Bridge) sends a link or a short note from your phone to a computer screen that isn't yours, such as a library, office, school or borrowed computer. Open the site on the computer, scan the QR code with your phone, type or paste, and it appears on the screen. No app, no account, no login.
+
+- How it works: the computer shows a QR code. Scanning it opens a page on the phone. The two devices connect directly with WebRTC (peer to peer, encrypted). The server only introduces them and never sees what is sent.
+- What you can send: one link (it opens on the computer) or a text note of up to 3,000 characters (line breaks kept, with a copy button).
+- Privacy: nothing is stored. Each QR code carries one message and expires after 10 minutes. The secret that pairs the devices travels in the QR code and never reaches the server. Visits are counted with Umami, without cookies.
+- Cost: free. Source code: https://github.com/Vishmayraj/qrslb
+
+The site is dressed as a poster in a rainy night street, under a made-up surveillance bureau; the pixel cat on the poster carries your message.
+
+## Pages
+
+- [Home]({ALLOWED_ORIGIN}/): the poster with the QR code, on the computer you want to send to.
+- [About]({ALLOWED_ORIGIN}/about): how it works, what happens to what you send, credits.
+- [The street]({ALLOWED_ORIGIN}/world): the story behind the poster (fiction).
+"""
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return FileResponse(STATIC_DIR / "favicon.ico", media_type="image/x-icon", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/phone", response_class=HTMLResponse)

@@ -3,8 +3,31 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>QRSLB · Whisper to the cat</title>
-<meta name="description" content="Scan the poster, whisper a link from your phone, and it opens on this screen. Peer to peer. Nothing stored." />
+<title>QRSLB · Send a link from your phone to any computer</title>
+<meta name="description" content="Scan the poster's QR code and whisper a link or a note from your phone to this screen. No app, no login. Peer to peer, encrypted, nothing stored." />
+<link rel="canonical" href="https://useqrslb.onrender.com/" />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="QRSLB" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content="QRSLB · Send a link from your phone to any computer" />
+<meta property="og:description" content="Scan the poster's QR code and whisper a link or a note from your phone to this screen. No app, no login. Peer to peer, encrypted, nothing stored." />
+<meta property="og:url" content="https://useqrslb.onrender.com/" />
+<meta property="og:image" content="https://useqrslb.onrender.com/static/og.jpg" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="A rainy night street lined with Japanese signs. On the right hangs a white poster with a pixel cat and a QR code: Whisper to the cat." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="QRSLB · Send a link from your phone to any computer" />
+<meta name="twitter:description" content="Scan the poster's QR code and whisper a link or a note from your phone to this screen. No app, no login. Peer to peer, encrypted, nothing stored." />
+<meta name="twitter:image" content="https://useqrslb.onrender.com/static/og.jpg" />
+<meta name="twitter:image:alt" content="A white poster with a pixel cat and a QR code, hanging in a rainy night street." />
+<link rel="icon" href="/favicon.ico" sizes="48x48" />
+<link rel="icon" href="/static/favicon-32.png" type="image/png" sizes="32x32" />
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png" />
+<link rel="manifest" href="/static/site.webmanifest" />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://useqrslb.onrender.com/#site","name":"QRSLB","url":"https://useqrslb.onrender.com/","inLanguage":"en"},{"@type":"WebApplication","@id":"https://useqrslb.onrender.com/#app","name":"QRSLB","alternateName":["QR Secure Link Bridge","Whisper to the cat"],"url":"https://useqrslb.onrender.com/","image":"https://useqrslb.onrender.com/static/og.jpg","description":"QRSLB sends a link or a short note from your phone to a computer screen that isn't yours. Open the site on the computer, scan the QR code with your phone, type or paste, and it appears on the screen. No app, no account, no login. The two devices talk directly over an encrypted peer-to-peer connection, and nothing you send is stored.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any modern web browser","browserRequirements":"Requires JavaScript and WebRTC.","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["Send a link from a phone to a computer by scanning a QR code","Send text notes up to 3,000 characters, line breaks kept","No app, no account, no login","Peer-to-peer and end-to-end encrypted (WebRTC)","Nothing is stored; each poster carries one message and expires after 10 minutes","Works on shared, public and borrowed computers"],"license":"https://github.com/Vishmayraj/qrslb/blob/main/LICENSE","codeRepository":"https://github.com/Vishmayraj/qrslb","inLanguage":"en"}]}</script>
 <meta name="theme-color" content="#05070D" />
 <script defer src="https://cloud.umami.is/script.js" data-website-id="a8a1eda2-9dc0-4e1e-bfbe-a8b84d06df37"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -234,7 +257,7 @@
     background: #FFFDF5; box-shadow: 0 0 0 2.2cqw #FFFDF5; outline: .7cqw dashed var(--amber); outline-offset: 2.2cqw;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   }
-  #opened-url.text { word-break: normal; overflow-wrap: anywhere; }
+  #opened-url.text { word-break: normal; overflow-wrap: anywhere; white-space: pre-wrap; }   /* line breaks kept */
   #success-view .btns { left: 6cqw; top: 46cqw; flex-direction: row; align-items: center; gap: 2cqw; }
   #success-view .btn { font-size: 3.4cqw; padding: 1.2cqw 2.6cqw; border-width: .6cqw; }
   .note { left: 6cqw; top: 55cqw; width: 88cqw; font-size: 3cqw; color: var(--ink-2); }
@@ -267,6 +290,7 @@
 <div class="hang" id="hang">
   <main class="board" id="board">
     <p class="no">no.<span id="poster-no">----</span></p>
+    <p class="sr">QRSLB sends a link or a short note from your phone to this computer. Scan the QR code with your phone, type or paste, and it appears here. No app, no login. The phone and this screen connect directly, encrypted, and nothing is stored.</p>
 
     <!-- waiting -->
     <div id="qr-view">
